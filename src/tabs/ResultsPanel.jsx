@@ -16,8 +16,8 @@ function buildReport(analysis) {
   lines.push("");
   lines.push(`Overall score: ${analysis.score}%`);
   lines.push(`Resume strength: ${getResumeGrade(analysis.score)}`);
-  lines.push(`Keyword match: ${analysis.keywordScore}%`);
-  lines.push(`Formatting: ${analysis.formatScore}%`);
+  lines.push(`Keyword match: ${analysis.keywordScore == null ? "N/A" : `${analysis.keywordScore}%`}`);
+  lines.push(`Text readiness: ${analysis.formatScore}%`);
   lines.push(`Sections: ${analysis.sectionScore}%`);
   lines.push("");
 
@@ -28,7 +28,7 @@ function buildReport(analysis) {
     ["Detected skills", analysis.detectedSkills],
     ["Strong verbs", analysis.strongVerbs],
     ["Weak resume language", analysis.weakVerbs],
-    ["Formatting warnings", analysis.formatWarnings],
+    ["Text readiness warnings", analysis.formatWarnings],
     ["Suggestions", analysis.suggestions],
   ];
 
@@ -92,7 +92,7 @@ export default function ResultsPanel({ analysis }) {
       <div className="ats-score-hero">
         <h2 style={{ color: getScoreColor(score) }}>Heuristic Match Score: {score}%</h2>
         <div className="ats-confidence-badge" style={{ borderColor: getScoreColor(score), color: getScoreColor(score) }}>
-          {score}% estimated resume-match strength
+          {score}% heuristic resume quality / alignment
         </div>
         <p className="ats-confidence-label">{confidenceLabel || "This score is a guidance estimate, not an ATS guarantee."}</p>
         <h3>Resume Strength: {getResumeGrade(score)}</h3>
@@ -105,15 +105,15 @@ export default function ResultsPanel({ analysis }) {
       <div className="ats-subscores">
         {[
           { label: "Keyword Match", value: keywordScore },
-          { label: "Formatting",    value: formatScore  },
+          { label: "Text readiness",    value: formatScore  },
           { label: "Sections",      value: sectionScore },
         ].map(({ label, value }) => (
           <div key={label} className="ats-subscore">
             <div className="ats-subscore-label">{label}</div>
             <div className="ats-subscore-bar">
-              <div className="ats-subscore-fill" style={{ width: `${value}%`, background: getScoreColor(value) }} />
+              <div className="ats-subscore-fill" style={{ width: `${value ?? 0}%`, background: getScoreColor(value) }} />
             </div>
-            <div className="ats-subscore-val" style={{ color: getScoreColor(value) }}>{value}%</div>
+            <div className="ats-subscore-val" style={{ color: getScoreColor(value) }}>{value == null ? "N/A" : `${value}%`}</div>
           </div>
         ))}
       </div>
@@ -182,7 +182,7 @@ export default function ResultsPanel({ analysis }) {
         <h3 className="ats-section-title">Missing critical keywords</h3>
         <div className="ats-keywords">
           {safeList(missingCritical).length === 0
-            ? <div className="ats-keyword ats-keyword--good">No critical keywords missing</div>
+            ? <div className="ats-keyword ats-keyword--good">{keywordScore == null ? "No role profile evaluated" : "No critical keywords missing"}</div>
             : missingCritical.map((w, i) => <div key={i} className="ats-keyword ats-keyword--bad">{w}</div>)}
         </div>
       </section>
@@ -191,7 +191,7 @@ export default function ResultsPanel({ analysis }) {
         <h3 className="ats-section-title">Missing optional keywords</h3>
         <div className="ats-keywords">
           {safeList(missingOptional).length === 0
-            ? <div className="ats-keyword ats-keyword--good">No optional keywords missing</div>
+            ? <div className="ats-keyword ats-keyword--good">{keywordScore == null ? "No role profile evaluated" : "No optional keywords missing"}</div>
             : missingOptional.map((w, i) => <div key={i} className="ats-keyword ats-keyword--warn">{w}</div>)}
         </div>
       </section>

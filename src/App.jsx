@@ -2,7 +2,7 @@ import { useState, useCallback, useReducer, useEffect } from "react";
 import "./ATS.css";
 
 import roleKeywords from "./data/roleKeywords";
-import { scoreResume, rewriteBullet, normalizeKeyword } from "./utils/resumeUtils";
+import { scoreResume, rewriteBullet } from "./utils/resumeUtils";
 
 import ErrorBoundary from "./components/ErrorBoundary";
 import InputPanel      from "./tabs/InputPanel";
@@ -20,19 +20,6 @@ function analysisReducer(state, action) {
     default:      return state;
   }
 }
-
-const ignoredWords = [
-  "the","and","for","with","you","your","are","this","that","will","have",
-  "from","our","job","work","team","role","was","has","not","but","can",
-];
-
-const skillDatabase = [
-  "javascript","typescript","react","vue","angular","node","express",
-  "mongodb","sql","postgresql","python","java","aws","docker","git",
-  "github","excel","leadership","communication","customer service",
-  "project management","sales","marketing","cyber security","machine learning",
-  "ci/cd","kubernetes","terraform","redux","graphql","rest api",
-];
 
 const DRAFT_KEY = "cg_ats_checker_draft_v2";
 const HISTORY_KEY = "cg_score_history";
@@ -151,21 +138,10 @@ export default function App() {
 
   const autoTailor = () => {
     if (!resume.trim() || !jobDescription.trim()) return;
-    if (!window.confirm("Auto-tailor adds missing terms only as draft suggestions when they are truthfully supported by your experience. Review, edit, and remove anything that is not accurate before using it.")) return;
+    if (!window.confirm("Apply conservative wording edits? Missing skills stay in the analysis and will not be added to your resume.")) return;
     setIsTailoring(true);
     setTimeout(() => {
-      const jdTokens = normalizeKeyword(jobDescription).split(/\W+/).filter((w) => w.length > 3 && !ignoredWords.includes(w));
-      const resumeNorm = normalizeKeyword(resume);
-      const toInject = [...new Set(jdTokens)]
-        .filter((t) => skillDatabase.includes(t) && !resumeNorm.includes(t))
-        .slice(0, 8);
-
-      let tailored = resume;
-      if (toInject.length > 0) {
-        tailored += `\n\nDraft Skill Suggestions to Review\n${toInject.join(", ")}`;
-      }
-      tailored = tailored.split("\n").map((line) => rewriteBullet(line.trim()) || line).join("\n");
-
+      const tailored = resume.split("\n").map(line => rewriteBullet(line) || line).join("\n");
       setTailoredResume(tailored);
       setEditedResume(tailored);
       saveVersion(tailored, "Auto-tailored draft to review");

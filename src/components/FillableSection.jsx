@@ -115,7 +115,7 @@ function getSuggestions(label) {
 
 function parseSegments(text) {
   const segments = [];
-  const regex = /\[([^\]]+)\]/g;
+  const regex = /\[CG:\s*([^\]\n]+)\]/g;
   let last = 0;
   let match;
   while ((match = regex.exec(text)) !== null) {
@@ -138,13 +138,7 @@ function replacePlaceholder(text, start, end, replacement) {
 
 // Used by ResumeBuilder.jsx when exporting completed resumes.
 // eslint-disable-next-line react-refresh/only-export-components
-export function stripBrackets(text) {
-  if (!text) return "";
-  return text.split("\n").filter((line) => {
-    if (/\[[^\]]+\]/.test(line)) return false;
-    return line.replace(/^[|•·▪▸\s-]+$/, "").trim().length > 0;
-  }).join("\n");
-}
+export { stripBrackets } from "../utils/resumeText.js";
 
 // ─── FILL CHIP ────────────────────────────────────────────────────────────────
 
@@ -285,11 +279,11 @@ const ADD_LABELS = {
 };
 
 const BLOCK_TEMPLATES = {
-  experience: "[Previous Job Title] | [Previous Company] | [City, ST] | [Month Year] – [Month Year]\n• [Key achievement 1]\n• [Key achievement 2]",
-  education: "[Degree] | [University Name] | [City, ST] | [Year]",
-  certifications: "[Certification Name] | [Issuer] | [Year]",
-  projects: "[Project Name] | [link] | [Year]\n• Built [feature] using [component]",
-  volunteer: "[Organization] | [Job Title] | [Month Year] – [Month Year]\n• [Key achievement 1]",
+  experience: "[CG: Job title] | [CG: Employer] | [CG: Location] | [CG: Dates]\n• [CG: Actual responsibility]",
+  education: "[CG: Actual qualification] | [CG: School] | [CG: Dates]",
+  certifications: "[CG: Certification name] | [CG: Issuer] | [CG: Dates]",
+  projects: "[CG: Project name] | [CG: Year]\n• [CG: Actual project contribution]",
+  volunteer: "[CG: Organization] | [CG: Role] | [CG: Dates]\n• [CG: Actual responsibility]",
 };
 
 // ─── MAIN COMPONENT ───────────────────────────────────────────────────────────
@@ -313,7 +307,7 @@ export default function FillableSection({ id, label, value, onChange, onSkip, sk
     onChange(id, joinBlocks(blocks.filter((_, idx) => idx !== i)));
   };
 
-  const hasBrackets = /\[[^\]]+\]/.test(value || "");
+  const hasBrackets = /\[CG:\s*[^\]\n]+\]/.test(value || "");
   const canAddMore = ADD_LABELS[id] !== undefined;
   const handleRawChange = (e) => onChange(id, e.target.value);
 
@@ -347,7 +341,7 @@ export default function FillableSection({ id, label, value, onChange, onSkip, sk
     );
   }
 
-  const remainingBrackets = (value.match(/\[[^\]]+\]/g) || []).length;
+  const remainingBrackets = (value.match(/\[CG:\s*[^\]\n]+\]/g) || []).length;
 
   return (
     <div className="rb-field" data-resume-fill-fix="v3-isolated">

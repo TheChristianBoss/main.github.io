@@ -1540,3 +1540,9 @@ button.rb-kw-chip:hover { transform: scale(1.05); }
   .rb-preview-col { margin: 0 !important; }
   .rb-resume-preview { box-shadow: none !important; border: none !important; margin: 0 auto !important; }
 }
+
+/* Long contacts and job headings wrap instead of colliding. */
+.rbp-header-text {min-width:0; overflow-wrap:anywhere;}
+.rbp-job-meta {display:block; overflow-wrap:anywhere;}
+.rbp-job-meta .rbp-job-title,.rbp-job-meta .rbp-job-rest {display:block; text-align:left;}
+.rbp-section-title {color:#1b344b;}

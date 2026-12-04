@@ -1799,4 +1799,22 @@ const roleKeywords = {
   },
 };
 
+// Entry-level role profiles: illustrative skill alignment, not employer requirements.
+const entryRoles = {
+  Barista: ['customer service','beverage preparation','order taking','sanitation','teamwork','cash handling'],
+  Dishwasher: ['dishwashing','sanitation','equipment cleaning','teamwork'],
+  'Food Service Worker': ['food preparation','customer service','sanitation','meal service','restocking'],
+  'Restaurant Crew Member': ['food preparation','order taking','customer service','sanitation','teamwork'],
+  'Packaging Associate': ['packaging','palletizing','production','organization','teamwork'],
+  'Production Worker': ['production','packaging','assembly','sanitation','teamwork'],
+  'Grocery Stocker': ['restocking','inventory organization','customer service','organization'],
+  Cashier: ['cash handling','pos systems','customer service','order taking'],
+  'Animal Care Attendant': ['animal care','feeding','sanitation','animal socialization','teamwork'],
+  'Cat Caretaker': ['animal care','feeding','sanitation','animal socialization'],
+  'Kennel Attendant': ['animal care','feeding','sanitation','enclosure cleaning'],
+  'Janitorial Worker': ['sanitation','cleaning','equipment cleaning','organization'],
+  'Hotel Housekeeper': ['cleaning','sanitation','organization','customer service'],
+  'Warehouse Associate': ['packaging','palletizing','inventory organization','restocking','shipping','teamwork'],
+};
+for (const [role,skills] of Object.entries(entryRoles)) roleKeywords[role]={critical:Object.fromEntries(skills.slice(0,3).map(s=>[s,9])),optional:Object.fromEntries(skills.slice(3).map(s=>[s,5]))};
 export default roleKeywords;

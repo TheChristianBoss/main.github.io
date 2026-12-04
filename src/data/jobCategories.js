@@ -7,6 +7,7 @@ const jobCategories = {
     "Student Resume",
   ],
 
+  "Entry-Level & Service": ["Barista", "Dishwasher", "Food Service Worker", "Restaurant Crew Member", "Packaging Associate", "Production Worker", "Grocery Stocker", "Cashier", "Animal Care Attendant", "Cat Caretaker", "Kennel Attendant", "Janitorial Worker", "Hotel Housekeeper"],
   "Technology & IT": [
     "Software Engineer",
     "Frontend Developer",

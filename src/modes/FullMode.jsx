@@ -43,13 +43,14 @@ export default function FullMode({
   onRoleChange, onCategoryChange, onSwitchMode,
   portrait, setPortrait, view, setView,
   onExportPDF, onExportDOCX, exportLoading,
-  lastSavedAt, exportWarnings, onStartOver, onCopyText, onDownloadTXT, onPrint,
+  lastSavedAt, exportWarnings, onStartOver, onCopyText, onDownloadTXT, onPrint, onExportDraft, onImportDraft, saveError,
 }) {
   const portraitRef = useRef(null);
 
   const updateField = (id, value) => setData((prev) => ({ ...prev, [id]: value }));
 
   const handleSkip = (id, skip) => {
+    if (skip && data[id]?.trim() && !window.confirm("Skipping this section clears its content. Continue?")) return;
     setSkipped((prev) => ({ ...prev, [id]: skip }));
     if (skip) setData((prev) => ({ ...prev, [id]: "" }));
   };
@@ -63,6 +64,7 @@ export default function FullMode({
   };
 
   const injectKeyword = (kw) => {
+    if (!window.confirm(`Do you actually have experience with ${kw}? Only add skills you can honestly substantiate.`)) return;
     const skills = data.skills || "";
     if (skills) {
       const lines = skills.split("\n");
@@ -107,6 +109,7 @@ export default function FullMode({
             onStartOver={onStartOver}
             onCopyText={onCopyText}
             onDownloadTXT={onDownloadTXT}
+            onExportDraft={onExportDraft} onImportDraft={onImportDraft} saveError={saveError}
             onPrint={onPrint}
           />
           {view === "form" ? (

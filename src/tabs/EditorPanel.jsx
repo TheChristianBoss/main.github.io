@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { exportToDOCX } from "../utils/docxExport";
-import { rewriteBullet } from "../utils/resumeUtils";
+import { rewriteBullet, hasKeyword } from "../utils/resumeUtils";
 
 const DEFAULT_SECTION_ORDER = ["Summary", "Skills", "Experience", "Education", "Projects", "Certifications"];
 
 export default function EditorPanel({
   editedResume, setEditedResume,
-  missingCriticalKeywords, missingPhrases,
+  missingCriticalKeywords,
   role, roleKeywords,
   resumeB,
   onSaveVersion,
@@ -21,18 +21,17 @@ export default function EditorPanel({
 
   const previewKeywordInjection = () => {
     if (!editedResume || !role) return;
-    const resumeLower = editedResume.toLowerCase();
 
     const roleData = roleKeywords[role] || {};
     const allRoleKws = Object.keys({ ...(roleData.critical || {}), ...(roleData.optional || {}) });
-    const roleSignalCount = allRoleKws.filter((kw) => resumeLower.includes(kw)).length;
+    const roleSignalCount = allRoleKws.filter((kw) => hasKeyword(editedResume,kw)).length;
     if (roleSignalCount < 2 && allRoleKws.length > 5) {
       alert(`⚠️ Your resume doesn't seem to match the "${role}" role — only ${roleSignalCount} role keywords detected. Switch to the correct role before injecting keywords.`);
       return;
     }
 
-    const candidates = missingCriticalKeywords.filter((kw) => !resumeLower.includes(kw.toLowerCase()));
-    const phraseCandidates = (missingPhrases || []).filter((p) => !resumeLower.includes(p.toLowerCase()));
+    const candidates = missingCriticalKeywords.filter((kw) => !hasKeyword(editedResume,kw));
+    const phraseCandidates = []; // Phrases are recommendations only, never automatically turned into claims.
 
     if (candidates.length === 0 && phraseCandidates.length === 0) {
       alert("✅ No missing critical keywords or phrases to add.");
@@ -40,20 +39,21 @@ export default function EditorPanel({
     }
 
     setKeywordPreview({
-      keywords: candidates.slice(0, 8).map((t) => ({ text: t, checked: true })),
-      phrases:  phraseCandidates.slice(0, 4).map((t) => ({ text: t, checked: true })),
+      keywords: candidates.slice(0, 8).map((t) => ({ text: t, checked: false })),
+      phrases:  phraseCandidates.slice(0, 4).map((t) => ({ text: t, checked: false })),
     });
   };
 
   const applyKeywordInjection = () => {
     if (!keywordPreview || !editedResume) return;
     const checkedKeywords = keywordPreview.keywords.filter((k) => k.checked).map((k) => k.text);
-    const checkedPhrases  = keywordPreview.phrases.filter((p) => p.checked).map((p) => p.text);
+    const checkedPhrases = [];
     if (checkedKeywords.length === 0 && checkedPhrases.length === 0) {
       setKeywordPreview(null);
       return;
     }
 
+    if (!window.confirm("I confirm the selected skills accurately describe my own experience. Add them now?")) return;
     let updated = editedResume;
 
     if (checkedKeywords.length > 0) {
@@ -67,22 +67,6 @@ export default function EditorPanel({
         const insertAt = eduMatch ? eduMatch.index : updated.length;
         const newSection = `\n\nTechnical Skills\n${checkedKeywords.map((k) => k.charAt(0).toUpperCase() + k.slice(1)).join("   ·   ")}`;
         updated = updated.slice(0, insertAt) + newSection + updated.slice(insertAt);
-      }
-    }
-
-    if (checkedPhrases.length > 0) {
-      const summaryMatch = updated.match(/((?:professional )?summary[^\n]*\n)([\s\S]*?)(\n\s*\n[A-Z]|\n[A-Z][A-Za-z ]{3,}\n|$)/i);
-      if (summaryMatch) {
-        const blockEnd = summaryMatch.index + summaryMatch[1].length + summaryMatch[2].length;
-        const injection = ` Demonstrated ability in ${checkedPhrases.join(", ")}.`;
-        const block = updated.slice(summaryMatch.index + summaryMatch[1].length, blockEnd);
-        const lastPeriod = block.lastIndexOf(".");
-        if (lastPeriod !== -1) {
-          const absPos = summaryMatch.index + summaryMatch[1].length + lastPeriod + 1;
-          updated = updated.slice(0, absPos) + injection + updated.slice(absPos);
-        } else {
-          updated = updated.slice(0, blockEnd) + injection + updated.slice(blockEnd);
-        }
       }
     }
 
@@ -252,7 +236,7 @@ export default function EditorPanel({
           {keywordPreview.keywords.length > 0 && (
             <>
               <p style={{ fontSize: 12, color: "var(--muted)", marginBottom: 8 }}>
-                Keywords — will be added to your Skills section:
+                Select only skills you actually possess. Nothing is selected by default:
               </p>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
                 {keywordPreview.keywords.map((kw, i) => (
@@ -313,12 +297,7 @@ export default function EditorPanel({
             <button className="ats-btn" style={{ marginTop: 0, padding: "9px 20px", fontSize: 13 }} onClick={applyKeywordInjection}>
               ✅ Apply Selected
             </button>
-            <button className="ats-btn ats-btn--small" style={{ marginTop: 0 }} onClick={() =>
-              setKeywordPreview((prev) => ({
-                keywords: prev.keywords.map((k) => ({ ...k, checked: true })),
-                phrases:  prev.phrases.map((p)  => ({ ...p, checked: true })),
-              }))
-            }>Select All</button>
+
             <button className="ats-btn ats-btn--small" style={{ marginTop: 0 }} onClick={() =>
               setKeywordPreview((prev) => ({
                 keywords: prev.keywords.map((k) => ({ ...k, checked: false })),

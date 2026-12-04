@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import {stripBrackets,hasPrompts,toResumeText,isEntryHeading} from '../src/utils/resumeText.js';
+import {mergeTemplate} from '../src/engine/generateTemplate.js';
+import {scoreResume,hasKeyword,detectSkills,detectMetrics,rewriteBullet} from '../src/utils/resumeUtils.js';
+import {analyzeResume} from '../src/engine/analyzeResume.js';
+const data={name:'Example Candidate',email:'candidate@example.com',position:'Warehouse Associate',summary:'Experienced in packaging and teamwork.',experience:'Warehouse Worker | Employer | 2024-2025\n• Packed 50 cases per shift.\n• Palletized products.\n• Prepared orders [online and in person].',skills:'Packaging, inventory organization',education:'Diploma | School | 2020',certifications:'First aid',projects:'Personal project',volunteer:'Volunteer | Charity'};
+assert.equal(stripBrackets('Prepared orders [online and in person]\nCleaned equipment'),'Prepared orders [online and in person]\nCleaned equipment');
+assert.equal(hasPrompts('Prepared orders [online and in person]'),false);
+assert.deepEqual(mergeTemplate(data,'Warehouse Associate','Logistics & Transportation'),data);
+const scaffold=mergeTemplate({name:'Example'},'Warehouse Associate','Logistics & Transportation');
+assert.ok(hasPrompts(scaffold.experience));
+assert.ok(!/SAP|Oracle|\d+%/.test(JSON.stringify(scaffold)));
+assert.equal(hasKeyword('JavaScript','java'),false);
+assert.equal(hasKeyword('Node.js','node'),true);
+assert.equal(hasKeyword('No forklift experience','forklift'),false);
+assert.equal(hasKeyword('Without forklift experience','forklift'),false);
+assert.equal(hasKeyword('Palletized goods','palletizing'),true);
+assert.ok(!detectSkills('JavaScript').includes('java'));
+assert.deepEqual(detectMetrics('Handled 50 cases per shift and cared for 12 cats daily.'),['50 cases','12 cats']);
+assert.equal(detectMetrics('2020–2024, 503-555-0123').length,0);
+assert.equal(rewriteBullet('Assisted with food preparation.'),null);
+assert.equal(rewriteBullet('• Helped with food preparation.'),'• Assisted with food preparation.');
+for(const role of ['General Resume','Warehouse Associate','Barista','Cat Caretaker','Not a real role']) {
+ const raw=scoreResume(toResumeText(data),role);const built=analyzeResume(data,role);
+ assert.equal(raw.score,built.overall); assert.equal(raw.keywordScore,built.keywordScore);
+ assert.equal(raw.sectionScore,built.sectionScore);
+}
+assert.equal(scoreResume(toResumeText(data),'Unknown').keywordScore,null);
+assert.equal(scoreResume(toResumeText(data),'General Resume').keywordScore,null);
+assert.equal(scoreResume('Candidate\nBarista\nSKILLS\nJavaScript\nDraft Skill Suggestions to Review\nJava','Software Engineer').detectedSkills.includes('java'),false);
+assert.equal(scoreResume('Candidate\nSKILLS\n[CG: JavaScript]','Software Engineer').detectedSkills.includes('javascript'),false);
+assert.equal(scoreResume('Candidate\nSKILLS\nJavaScript','Software Engineer','Java and JavaScript').skillGaps.includes('java'),true);
+assert.equal(scoreResume('Candidate\nEXPERIENCE\n• Built 10 projects','General Resume').sectionScore,25);
+assert.equal(isEntryHeading('skills','Food service | retail'),false);
+assert.equal(isEntryHeading('experience','Job | Employer | Dates'),true);
+console.log('Resume safety, scoring parity, role handling and evidence regression tests passed.');

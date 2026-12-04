@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { analyzeResume } from "./engine/analyzeResume";
-import { stripBrackets } from "./utils/resumeText";
+import { stripBrackets, hasPrompts, toResumeText, isEntryHeading } from "./utils/resumeText";
 import ModePicker from "./modes/ModePicker";
 import QuickMode from "./modes/QuickMode";
 import GuidedMode from "./modes/GuidedMode";
@@ -33,27 +33,7 @@ function cleanResumeData(data) {
   );
 }
 
-function resumeText(data) {
-  const clean = cleanResumeData(data);
-  const lines = [];
-  if (clean.name) lines.push(clean.name);
-  if (clean.position) lines.push(clean.position);
-  const contact = [clean.email, clean.phone, clean.location, clean.linkedin, clean.website].filter(Boolean).join(" | ");
-  if (contact) lines.push(contact);
-  const sections = [
-    ["Professional Summary", clean.summary],
-    ["Work Experience", clean.experience],
-    ["Education", clean.education],
-    ["Skills", clean.skills],
-    ["Certifications", clean.certifications],
-    ["Projects", clean.projects],
-    ["Volunteer", clean.volunteer],
-  ];
-  for (const [title, content] of sections) {
-    if (content) lines.push("", title.toUpperCase(), content);
-  }
-  return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
-}
+function resumeText(data) { return toResumeText(cleanResumeData(data)); }
 
 function validateResume(data) {
   const warnings = [];
@@ -65,9 +45,10 @@ function validateResume(data) {
   if (!clean.email && !clean.phone) warnings.push("Add at least one contact method: email or phone.");
   if (clean.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean.email)) warnings.push("Check that your email address is valid.");
   if (!clean.summary) warnings.push("Add a short professional summary.");
-  if (!clean.experience) warnings.push("Add work experience, projects, volunteer work, or another proof-of-work section.");
+  if (!clean.experience && !clean.projects && !clean.volunteer) warnings.push("Add work experience, projects, volunteer work, or another proof-of-work section.");
   if (!clean.skills) warnings.push("Add a skills section with role-relevant keywords.");
-  if (/\[[^\]]+\]/.test(JSON.stringify(data))) warnings.push("Replace remaining bracket placeholders before sending this resume.");
+  if (Object.values(data).some(v => typeof v === "string" && hasPrompts(v))) warnings.push("Complete or remove the marked CG prompts before exporting.");
+  else if (Object.values(data).some(v => typeof v === "string" && /\[[^\]\n]+\]/.test(v))) warnings.push("Review bracketed text for old template placeholders. Legitimate brackets are preserved.");
   if (wordCount > 0 && wordCount < 180) warnings.push("Resume may be too short; most resumes need more detail and achievements.");
   if (wordCount > 850) warnings.push("Resume may be too long for a one-page version; consider trimming older or less relevant details.");
   return warnings;
@@ -104,7 +85,6 @@ const EMPTY_DATA = {
   certifications: "", projects: "", volunteer: "",
 };
 
-// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ PDF / DOCX (kept here so all modes share them) Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 
 const generatePDF = async (data, portraitDataUrl = null) => {
   try {
@@ -116,41 +96,41 @@ const generatePDF = async (data, portraitDataUrl = null) => {
 
 const generateDOCX = async (data) => {
   try {
-    const { Document, Packer, Paragraph, TextRun, BorderStyle, TabStopType, convertInchesToTwip, AlignmentType } = await import("docx");
+    const { Document, Packer, Paragraph, TextRun, BorderStyle, convertInchesToTwip, AlignmentType } = await import("docx");
     const FONT = "Calibri";
-    const PW = convertInchesToTwip(8.5);
     const MARGIN = convertInchesToTwip(0.85);
     const children = [];
 
-    children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 60 }, children: [new TextRun({ text: data.name || "Your Name", font: FONT, size: 44, bold: true, color: "141414" })] }));
-    if (data.position) children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 40 }, children: [new TextRun({ text: data.position, font: FONT, size: 22, color: "555555" })] }));
+    children.push(new Paragraph({ alignment: AlignmentType.LEFT, spacing: { before: 0, after: 60 }, children: [new TextRun({ text: data.name || "Your Name", font: FONT, size: 48, bold: true, color: "141414" })] }));
+    if (data.position) children.push(new Paragraph({ alignment: AlignmentType.LEFT, spacing: { before: 0, after: 40 }, children: [new TextRun({ text: data.position, font: FONT, size: 22, color: "555555" })] }));
     const contactParts = [data.email, data.phone, data.location, data.linkedin, data.website].filter(Boolean);
-    if (contactParts.length > 0) children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 120 }, children: [new TextRun({ text: contactParts.join("  |  "), font: FONT, size: 18, color: "555555" })] }));
+    if (contactParts.length > 0) children.push(new Paragraph({ alignment: AlignmentType.LEFT, spacing: { before: 0, after: 120 }, children: [new TextRun({ text: contactParts.join("  |  "), font: FONT, size: 22, color: "555555" })] }));
 
-    const addSection = (title, content) => {
+    const addSection = (key, title, content) => {
       if (!content || !content.trim()) return;
-      children.push(new Paragraph({ spacing: { before: 200, after: 40 }, border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: "bbbbbb", space: 3 } }, children: [new TextRun({ text: title.toUpperCase(), font: FONT, size: 21, bold: true, color: "111111" })] }));
+      children.push(new Paragraph({ keepNext: true, spacing: { before: 160, after: 60 }, border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: "bbbbbb", space: 3 } }, children: [new TextRun({ text: title.toUpperCase(), font: FONT, size: 22, bold: true, color: "1b344b" })] }));
       content.split("\n").forEach(line => {
         const trimmed = line.trim();
         if (!trimmed) { children.push(new Paragraph({ spacing: { before: 40, after: 0 } })); return; }
-        if (/^[-Ã¢â‚¬Â¢*Ã‚Â·Ã¢â€“ÂªÃ¢â€“Â¸]/.test(trimmed)) {
-          children.push(new Paragraph({ spacing: { before: 20, after: 20 }, indent: { left: convertInchesToTwip(0.25), hanging: convertInchesToTwip(0.18) }, children: [new TextRun({ text: "Ã¢â‚¬Â¢ ", font: FONT, size: 20, color: "888888" }), new TextRun({ text: trimmed.replace(/^[-Ã¢â‚¬Â¢*Ã‚Â·Ã¢â€“ÂªÃ¢â€“Â¸]\s*/, ""), font: FONT, size: 20, color: "1a1a1a" })] }));
-        } else if (trimmed.includes("|")) {
+        if (/^[-•*·▪▸]/.test(trimmed)) {
+          children.push(new Paragraph({ spacing: { before: 20, after: 20 }, indent: { left: convertInchesToTwip(0.25), hanging: convertInchesToTwip(0.18) }, children: [new TextRun({ text: "• ", font: FONT, size: 22, color: "888888" }), new TextRun({ text: trimmed.replace(/^[-•*·▪▸]\s*/, ""), font: FONT, size: 22, color: "1a1a1a" })] }));
+        } else if (isEntryHeading(key, trimmed)) {
           const parts = trimmed.split("|").map(p => p.trim());
-          children.push(new Paragraph({ spacing: { before: 100, after: 20 }, tabStops: [{ type: TabStopType.RIGHT, position: PW - MARGIN * 2 }], children: [new TextRun({ text: parts[0] || "", font: FONT, size: 21, bold: true, color: "222222" }), new TextRun({ text: "\t" + parts.slice(1).join(" | "), font: FONT, size: 19, color: "555555" })] }));
+          children.push(new Paragraph({ keepNext: true, spacing: { before: 60, after: 20 }, children: [new TextRun({ text: parts[0] || "", font: FONT, size: 22, bold: true, color: "222222" })] }));
+          if(parts.length>1) children.push(new Paragraph({ keepNext: true, spacing: { after: 30 }, children: [new TextRun({ text: parts.slice(1).join(" | "), font: FONT, size: 20, color: "555555" })] }));
         } else {
-          children.push(new Paragraph({ spacing: { before: 20, after: 20 }, children: [new TextRun({ text: trimmed, font: FONT, size: 20, color: "1a1a1a" })] }));
+          children.push(new Paragraph({ spacing: { before: 20, after: 20 }, children: [new TextRun({ text: trimmed, font: FONT, size: 22, color: "1a1a1a" })] }));
         }
       });
     };
 
-    if (data.summary) addSection("Professional Summary", data.summary);
-    if (data.experience) addSection("Work Experience", data.experience);
-    if (data.education) addSection("Education", data.education);
-    if (data.skills) addSection("Skills", data.skills);
-    if (data.certifications) addSection("Certifications", data.certifications);
-    if (data.projects) addSection("Projects", data.projects);
-    if (data.volunteer) addSection("Volunteer", data.volunteer);
+    if (data.summary) addSection("summary", "Professional Summary", data.summary);
+    if (data.experience) addSection("experience", "Work Experience", data.experience);
+    if (data.education) addSection("education", "Education", data.education);
+    if (data.skills) addSection("skills", "Skills", data.skills);
+    if (data.certifications) addSection("certifications", "Certifications", data.certifications);
+    if (data.projects) addSection("projects", "Projects", data.projects);
+    if (data.volunteer) addSection("volunteer", "Volunteer", data.volunteer);
 
     const doc = new Document({ sections: [{ properties: { page: { size: { width: convertInchesToTwip(8.5), height: convertInchesToTwip(11) }, margin: { top: MARGIN, right: MARGIN, bottom: MARGIN, left: MARGIN } } }, children }] });
     const blob = await Packer.toBlob(doc);
@@ -165,7 +145,6 @@ const generateDOCX = async (data) => {
   } catch (err) { alert("DOCX export failed: " + err.message); }
 };
 
-// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ ORCHESTRATOR Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 
 export default function ResumeBuilder() {
   const [draftSeed] = useState(() => readSavedDraft());
@@ -178,6 +157,7 @@ export default function ResumeBuilder() {
   const [analysis, setAnalysis] = useState(null);
   const [view, setView] = useState("form");
   const [exportLoading, setExportLoading] = useState(null);
+  const [saveError, setSaveError] = useState(false);
   const [lastSavedAt, setLastSavedAt] = useState(() => draftSeed?.savedAt || null);
 
   const exportWarnings = useMemo(() => validateResume(data), [data]);
@@ -189,8 +169,9 @@ export default function ResumeBuilder() {
       try {
         localStorage.setItem(DRAFT_KEY, JSON.stringify({ mode, category, role, data, skipped, portrait, savedAt }));
         setLastSavedAt(savedAt);
+        setSaveError(false);
       } catch {
-        // Local storage can fill up when users add portrait images. Exports still work without autosave.
+        setSaveError(true);
       }
     }, 700);
     return () => clearTimeout(timer);
@@ -219,12 +200,14 @@ export default function ResumeBuilder() {
   }, []);
 
   const confirmExportIfNeeded = useCallback(() => {
+    if (Object.values(data).some(v => typeof v === "string" && hasPrompts(v))) { alert("Complete or remove the marked CG prompts before exporting."); return false; }
     const serious = exportWarnings.filter((w) => !/^Resume may be/.test(w));
     if (!serious.length) return true;
     return window.confirm(`Your resume may need attention before export:\n\n- ${serious.slice(0, 5).join("\n- ")}\n\nExport anyway?`);
-  }, [exportWarnings]);
+  }, [exportWarnings, data]);
 
   const handleCopyText = useCallback(async () => {
+    if (Object.values(data).some(v => typeof v === "string" && hasPrompts(v))) { alert("Complete or remove marked CG prompts first."); return; }
     const text = resumeText(data);
     if (!text) return;
     try {
@@ -236,6 +219,7 @@ export default function ResumeBuilder() {
   }, [data]);
 
   const handleDownloadTXT = useCallback(() => {
+    if (Object.values(data).some(v => typeof v === "string" && hasPrompts(v))) { alert("Complete or remove marked CG prompts first."); return; }
     const text = resumeText(data);
     if (!text) return;
     const safeName = (data.name || "resume").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "resume";
@@ -243,10 +227,10 @@ export default function ResumeBuilder() {
   }, [data]);
 
   const handlePrint = useCallback(() => {
-    if (!hasResumeContent(data)) return;
+    if (!hasResumeContent(data) || !confirmExportIfNeeded()) return;
     setView("preview");
     setTimeout(() => window.print(), 80);
-  }, [data]);
+  }, [data, confirmExportIfNeeded]);
 
   const handleRoleChange = useCallback((nextRole) => {
     setRole(nextRole);
@@ -296,7 +280,20 @@ export default function ResumeBuilder() {
     }
   }, [data, confirmExportIfNeeded]);
 
+  const onExportDraft = () => downloadText('resume-draft.json', JSON.stringify({schemaVersion:1,mode,category,role,data,skipped,portrait,savedAt:Date.now()},null,2));
+  const onImportDraft = async (file) => {
+    try {
+      if (!file || file.size > 12*1024*1024) throw new Error('Choose a JSON draft under 12 MB.');
+      const draft=JSON.parse(await file.text());
+      if(!draft || typeof draft.data!== 'object' || !draft.data || Array.isArray(draft.data)) throw new Error('Invalid resume draft.');
+      const imported = Object.fromEntries(Object.entries(EMPTY_DATA).map(([key,value])=>[key,typeof draft.data[key]==='string'?draft.data[key]:value]));
+      if(hasResumeContent(data) && !window.confirm('Replace the current draft? Export a backup first if needed.')) return;
+      setData(imported); setCategory(typeof draft.category==='string'?draft.category:''); setRole(typeof draft.role==='string'?draft.role:'');
+      setSkipped({}); setPortrait(typeof draft.portrait==='string' && /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(draft.portrait) ? draft.portrait : null); setMode('full'); setView('form');
+    } catch(err) { alert('Draft import failed: '+err.message); }
+  };
   const sharedProps = {
+    onExportDraft,onImportDraft,saveError,
     data, setData, analysis, role, category,
     onRoleChange: handleRoleChange, onCategoryChange: handleCategoryChange,
     onSwitchMode: handleSwitchMode,
@@ -322,7 +319,7 @@ export default function ResumeBuilder() {
             <div className="rb-logo"><span className="rb-logo-cg">CG</span> Resume Builder</div>
           </div>
         </header>
-        <ModePicker onSelect={handleSwitchMode} draftSavedAt={lastSavedAt} hasDraft={hasResumeContent(data)} onStartOver={handleStartOver} />
+        <ModePicker onSelect={handleSwitchMode} onExportDraft={onExportDraft} onImportDraft={onImportDraft} draftSavedAt={lastSavedAt} hasDraft={hasResumeContent(data)} onStartOver={handleStartOver} />
       </div>
     );
   }

@@ -84,7 +84,7 @@ export const exportToDOCX = async (resumeText, filename = "resume") => {
   try {
     const {
       Document, Packer, Paragraph, TextRun, BorderStyle,
-      AlignmentType, TabStopType, convertInchesToTwip,
+      AlignmentType, convertInchesToTwip,
     } = await import("docx");
 
     const FONT    = "Calibri";
@@ -137,10 +137,10 @@ export const exportToDOCX = async (resumeText, filename = "resume") => {
           const right = parts[parts.length - 1];
           children.push(new Paragraph({
             spacing: { before: 100, after: 20 },
-            tabStops: [{ type: TabStopType.RIGHT, position: PAGE_W - MARGIN * 2 }],
+            keepNext: true,
             children: [
               new TextRun({ text: left,        font: FONT, size: 21, bold: true, color: COLOR_META }),
-              new TextRun({ text: "\t" + right, font: FONT, size: 19,            color: COLOR_CONTACT }),
+              new TextRun({ text: right, break: 1, font: FONT, size: 19, color: COLOR_CONTACT }),
             ],
           }));
         } else {

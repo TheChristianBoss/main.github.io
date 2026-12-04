@@ -5,11 +5,62 @@
 import roleKeywords, { normalizeKeyword } from "../data/roleKeywords.js";
 
 export { normalizeKeyword };
+import { withoutPrompts } from './resumeText.js';
+const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const aliases = {
+  packaging: ['packing','packaged','packed','packaging assembly'], palletizing: ['palletized','palletisation','palletization'],
+  organization: ['organizing','organized','organisational','organisation'], sanitation: ['sanitized','sanitizing','sanitization'],
+  'food preparation': ['food prep','prepared food','meal preparation'], 'beverage preparation':['prepared beverages','beverage prep'],
+  'animal care':['animal caretaking','cared for cats','feline care'], restocking:['restocked','replenished'],
+  'inventory organization':['organized inventory','inventory management'], 'order taking':['took orders','received orders','order intake'],
+  teamwork:['team player','team collaboration','cooperation'], 'customer service':['customer support'],
+};
+function candidateText(text) {
+  return withoutPrompts(text);
+}
+function evidenceText(text) {
+  const lines = candidateText(text).split('\n');
+  let inSection = false, draft = false;
+  const hasHeading = lines.some(l=>sectionKey(l));
+  return lines.filter(l=>{
+    if (/^\s*(?:draft skill suggestions to review|suggested skills)\s*:?\s*$/i.test(l)) {draft=true;return false;}
+    if (sectionKey(l)) {inSection=true;draft=false;return false;}
+    if (draft || (hasHeading && !inSection) || /@|https?:\/\//.test(l) || (l.includes('|') && !/^[-•*·▪▸]/.test(l.trim()))) return false;
+    return true;
+  }).join('\n');
+}
+export function hasKeyword(text, keyword) {
+  const forms = [keyword, ...(aliases[keyword] || Object.entries(aliases).find(([k])=>normalizeKeyword(k)===normalizeKeyword(keyword))?.[1] || [])];
+  return forms.some(form=>{
+    const pattern = new RegExp('(?:^|[^\\p{L}\\p{N}_])'+esc(normalizeKeyword(form))+'(?=$|[^\\p{L}\\p{N}_])','iu');
+    return text.split(/[\n;!?]+|\.(?=\s|$)/).some(clause=>{
+      const norm=normalizeKeyword(clause);
+      const match=pattern.exec(norm);
+      if (!match) return false;
+      const before=norm.slice(0,match.index+match[0].length);
+      return !/\b(?:no|not|never|without|lack(?:ing|s)?|unfamiliar with|learning|interested in|seeking to learn)\b[^;.!?]*$/i.test(before);
+    });
+  });
+}
+const sectionAliases = {summary:['summary','professional summary','objective','profile'],experience:['experience','work experience','professional experience','employment','employment history','work history'],education:['education','education & training','certifications/education'],skills:['skills','technical skills','additional skills','core competencies','qualifications'],projects:['projects'],certifications:['certifications','certificates','training','certifications & training'],volunteer:['volunteer','volunteer experience','volunteering','community service']};
+function sectionKey(line) {
+  const label=line.trim().toLowerCase().replace(/[:]+$/,'').trim();
+  return Object.keys(sectionAliases).find(key=>sectionAliases[key].includes(label));
+}
+function populatedSections(text) {
+  const found=new Set(); let current;
+  for(const line of text.split('\n')) {
+    if (/^\s*(?:draft skill suggestions to review|suggested skills)\s*:?\s*$/i.test(line)) {current=null;continue;}
+    const key=sectionKey(line); if(key){current=key;continue;}
+    if(current && /[\p{L}\p{N}]/u.test(line)) found.add(current);
+  }
+  return [...found];
+}
 
 // ─── SCORING HELPERS ──────────────────────────────────────────────────────────
 
 export const getScoreColor = (v) =>
-  v >= 80 ? "#22c55e" : v >= 50 ? "#facc15" : "#ef4444";
+  v == null ? "#888888" : v >= 80 ? "#22c55e" : v >= 50 ? "#facc15" : "#ef4444";
 
 export const getResumeGrade = (v) => {
   if (v >= 90) return "Excellent";
@@ -29,11 +80,7 @@ export const getConfidenceLabel = (s) => {
 
 // ─── ANALYSIS HELPERS ─────────────────────────────────────────────────────────
 
-export const detectMetrics = (text) => [
-  ...(text.match(/\d+%/g) || []),
-  ...(text.match(/\$\d[\d,]*/g) || []),
-  ...(text.match(/\d+x\b/gi) || []),
-];
+export const detectMetrics = (text) => [...new Set(text.match(/\b\d+(?:[.,]\d+)*\s*%|\$\s*\d[\d,.]*|\b\d+(?:\.\d+)?x\b|\b\d[\d,]*(?:\.\d+)?\+?\s+(?:cases?|cats?|animals?|orders?|customers?|clients?|calls?|tickets?|pallets?|packages?|units?|items?|products?|projects?|hours?|meals?|patients?|deliveries|employees|students|records|reports|transactions|shipments)\b/gi) || [])];
 
 export const detectDuplicateWords = (text) => {
   const words = normalizeKeyword(text).split(/\W+/).filter((w) => w.length > 4);
@@ -48,7 +95,7 @@ export const detectDuplicateWords = (text) => {
 export const detectKeywordStuffing = (text, keywords) => {
   const n = normalizeKeyword(text);
   return Object.keys(keywords).flatMap((kw) => {
-    const count = (n.match(new RegExp(`\\b${kw}\\b`, "g")) || []).length;
+    const count = (n.match(new RegExp(`\\b${esc(normalizeKeyword(kw))}\\b`, "g")) || []).length;
     return count > 8 ? [{ keyword: kw, count }] : [];
   });
 };
@@ -58,7 +105,7 @@ export const simulateRecruiter = (text, kScore, fScore, metrics, wVerbs, sVerbs)
   const lines = text.split("\n").filter((l) => l.trim());
   const avgLineLen = lines.reduce((s, l) => s + l.length, 0) / (lines.length || 1);
   const scanSpeed = avgLineLen < 60 ? "Fast" : avgLineLen < 90 ? "Moderate" : "Slow";
-  const keyVisibility = kScore >= 70 ? "High" : kScore >= 40 ? "Medium" : "Low";
+  const keyVisibility = kScore == null ? "Not evaluated" : kScore >= 70 ? "High" : kScore >= 40 ? "Medium" : "Low";
   const readabilityScore = Math.min(100, Math.round(
     (avgLineLen < 80 ? 30 : 10) +
     (lines.length < 40 ? 30 : 15) +
@@ -66,7 +113,7 @@ export const simulateRecruiter = (text, kScore, fScore, metrics, wVerbs, sVerbs)
     (metrics.length > 3 ? 20 : 10)
   ));
   const firstImpression = Math.min(100, Math.round(
-    kScore * 0.4 + fScore * 0.3 + (sVerbs.length > 3 ? 20 : 5) + (metrics.length > 2 ? 10 : 0)
+    (kScore ?? fScore) * 0.4 + fScore * 0.3 + (sVerbs.length > 3 ? 20 : 5) + (metrics.length > 2 ? 10 : 0)
   ));
   return { scanSpeed, keyVisibility, readabilityScore, firstImpression };
 };
@@ -82,15 +129,10 @@ export const parseResumeInsights = (text) => ({
 
 export const analyzeFormatting = (text) => {
   const warnings = [];
-  // Only flag pipes that appear mid-line in non-contact contexts
-  // (pipe-separated contact lines are legitimate; we detect abuse by counting pipes per line)
-  const lines = text.split("\n");
-  const pipeAbuse = lines.some((l) => (l.match(/\|/g) || []).length > 4);
-  if (pipeAbuse) warnings.push("Tables detected — ATS may misread multi-column layouts.");
-  if (text.includes("★") || text.includes("◆")) warnings.push("Excessive symbols detected.");
-  if (text.length < 300) warnings.push("Resume appears too short (< 300 chars).");
-  if (!text.toLowerCase().includes("experience")) warnings.push("Missing work experience section.");
-  if (!text.toLowerCase().includes("skills")) warnings.push("Missing skills section.");
+  if (text.split('\n').some(l => (l.match(/\|/g)||[]).length>4)) warnings.push('Many separators on a line; check reading order in exported file.');
+  if (/[★◆]/.test(text)) warnings.push('Decorative symbols found; check exported text extraction.');
+  if (text.trim().length < 300) warnings.push('Resume text appears short; check whether enough relevant detail is present.');
+  if (!parseResumeInsights(text).email.includes('@') && parseResumeInsights(text).phone === 'Not Found') warnings.push('No contact email or phone detected.');
   return warnings;
 };
 
@@ -104,10 +146,7 @@ export const skillDatabase = [
   "ci/cd", "kubernetes", "terraform", "redux", "graphql", "rest api",
 ];
 
-export const detectSkills = (text) => {
-  const n = normalizeKeyword(text);
-  return skillDatabase.filter((s) => n.includes(normalizeKeyword(s)));
-};
+export const detectSkills = (text) => [...new Set([...skillDatabase, ...Object.keys(aliases), 'cash handling','pos systems','animal care','palletizing','sanitation','food preparation','beverage preparation','order fulfillment','inventory organization'])].filter(s => hasKeyword(text,s));
 
 // ─── PURE RESUME SCORER ───────────────────────────────────────────────────────
 // Scores a raw resume string against a role. Used for both Resume A and B
@@ -116,129 +155,50 @@ export const detectSkills = (text) => {
 import rolePhrases from "../data/phrases.js";
 import { strongActionVerbs, weakActionVerbs } from "../data/actionVerbs.js";
 
-const resumeSections = [
-  "skills", "experience", "education", "projects",
-  "certifications", "summary", "technical skills", "employment", "volunteer",
-];
-
-const ignoredWords = [
-  "the","and","for","with","you","your","are","this","that","will","have",
-  "from","our","job","work","team","role","was","has","not","but","can",
-];
-
+// A transparent content-quality heuristic, not an employer ATS simulation.
 export const scoreResume = (resumeText, role, jobDescription = "") => {
   if (!resumeText.trim()) return null;
-
-  const normalizedResume = normalizeKeyword(resumeText);
-  const roleData = roleKeywords[role] || {};
-  const critKws = roleData.critical || {};
-  const optKws  = roleData.optional || {};
-  const weightedKeywords = { ...critKws, ...optKws };
-
-  let totalWeight = 0, matchedWeight = 0;
-  const missingCritical = [], missingOptional = [];
-
-  Object.entries(weightedKeywords).forEach(([keyword, weight]) => {
-    totalWeight += weight;
-    if (normalizedResume.includes(keyword)) {
-      matchedWeight += weight;
-    } else {
-      if (weight >= 8) missingCritical.push(keyword);
-      else missingOptional.push(keyword);
-    }
-  });
-
-  const keywordScore = totalWeight > 0
-    ? Math.round((matchedWeight / totalWeight) * 100)
-    : 0;
-
-  const phrases = rolePhrases[role] || [];
-  const matchedPhrases = phrases.filter((p) => normalizedResume.includes(normalizeKeyword(p)));
-  const missingPhrases  = phrases.filter((p) => !normalizedResume.includes(normalizeKeyword(p)));
-
-  const detectedSections = resumeSections.filter((s) => normalizedResume.includes(s));
-  const formatWarnings   = analyzeFormatting(resumeText);
-  const formatScore      = Math.max(100 - formatWarnings.length * 15, 0);
-  const sectionScore     = Math.round((detectedSections.length / resumeSections.length) * 100);
-
-  const strongVerbs = strongActionVerbs.filter((v) => normalizeKeyword(resumeText).includes(v));
-  const weakVerbs   = weakActionVerbs.filter((v)   => normalizeKeyword(resumeText).includes(v));
-  const metrics     = detectMetrics(resumeText);
-  const stuffing    = detectKeywordStuffing(resumeText, weightedKeywords);
-
-  const overallScore = Math.max(0, Math.min(100, Math.round(
-    keywordScore * 0.45 +
-    sectionScore * 0.2  +
-    formatScore  * 0.2  +
-    metrics.length * 2  -
-    stuffing.length * 5
-  )));
-
-  // Skill gap vs job description
-  const jdWords = jobDescription
-    ? normalizeKeyword(jobDescription).split(/\W+/).filter((w) => w.length > 3 && !ignoredWords.includes(w))
-    : [];
-  const resumeSkillSet = new Set(skillDatabase.map(normalizeKeyword).filter((s) => normalizedResume.includes(s)));
-  const skillGaps = [...new Set(jdWords)]
-    .filter((w) => skillDatabase.map(normalizeKeyword).includes(w) && !resumeSkillSet.has(w))
-    .slice(0, 10);
-
-  const recruiterSim = simulateRecruiter(resumeText, keywordScore, formatScore, metrics, weakVerbs, strongVerbs);
-
-  const suggestions = [];
-  if (missingCritical.length > 0) suggestions.push(`Add critical keywords: ${missingCritical.slice(0, 3).join(", ")}.`);
-  if (metrics.length < 3)         suggestions.push("Add more quantified achievements (numbers, %, $).");
-  if (weakVerbs.length > 0)       suggestions.push(`Replace weak verbs: ${weakVerbs.slice(0, 2).join(", ")}.`);
-  if (formatWarnings.length > 0)  suggestions.push("Fix ATS formatting issues listed below.");
-  if (detectedSections.length < 4) suggestions.push("Add more resume sections (Skills, Experience, Education, Projects).");
-  suggestions.push("Tailor each application specifically to the job description.");
-
-  return {
-    score: overallScore,
-    keywordScore,
-    formatScore,
-    sectionScore,
-    missingCritical,
-    missingOptional,
-    criticalKeywords: Object.keys(critKws),
-    optionalKeywords: Object.keys(optKws),
-    matchedPhrases,
-    missingPhrases,
-    detectedSections,
-    formatWarnings,
-    insights:      parseResumeInsights(resumeText),
-    detectedSkills: detectSkills(resumeText),
-    strongVerbs,
-    weakVerbs,
-    metrics,
-    stuffing,
-    duplicateWords: detectDuplicateWords(resumeText),
-    skillGaps,
-    recruiterSim,
-    suggestions,
-    confidenceLabel: getConfidenceLabel(overallScore),
-    grade:           getResumeGrade(overallScore),
-    atsPreview:      resumeText.substring(0, 2500),
-    topSkills:       Object.keys(weightedKeywords).slice(0, 5),
-  };
+  const text = candidateText(resumeText);
+  const evidence = evidenceText(text);
+  const general = !role || ['General Resume','General ATS Check','Entry Level','No Experience','Student Resume'].includes(role);
+  const roleData = general ? {} : (roleKeywords[role] || {});
+  const critKws = roleData.critical || {}, optKws = roleData.optional || {};
+  const jdSkills = [...new Set([...detectSkills(jobDescription), ...Object.keys(critKws), ...Object.keys(optKws)].filter(k=>hasKeyword(jobDescription,k)))];
+  const weightedKeywords = jobDescription.trim() && jdSkills.length ? Object.fromEntries(jdSkills.map(k=>[k,1])) : {...critKws,...optKws};
+  const keywords = Object.keys(weightedKeywords);
+  const presentKeywords = keywords.filter(k=>hasKeyword(evidence,k));
+  const total = Object.values(weightedKeywords).reduce((a,b)=>a+b,0);
+  const keywordScore = total ? Math.round(100*presentKeywords.reduce((a,k)=>a+weightedKeywords[k],0)/total) : null;
+  const missingCritical = Object.keys(critKws).filter(k=>!hasKeyword(evidence,k));
+  const missingOptional = Object.keys(optKws).filter(k=>!hasKeyword(evidence,k));
+  const detectedSections = populatedSections(text);
+  const required = [['summary'],['skills'],['experience','volunteer','projects'],['education','certifications']];
+  const missingSections = required.filter(group=>!group.some(s=>detectedSections.includes(s))).map(group=>group.join(' / '));
+  const sectionScore = Math.round(100*(required.length-missingSections.length)/required.length);
+  const formatWarnings=analyzeFormatting(text);
+  const formatScore=Math.max(0,100-15*formatWarnings.length);
+  const strongVerbs=strongActionVerbs.filter(v=>hasKeyword(evidence,v));
+  const weakVerbs=weakActionVerbs.filter(v=>hasKeyword(evidence,v));
+  const metrics=detectMetrics(evidence), stuffing=detectKeywordStuffing(evidence,weightedKeywords);
+  const quality = sectionScore*.45+formatScore*.35+Math.min(20,metrics.length*4);
+  const score=Math.max(0,Math.min(100,Math.round((keywordScore===null?quality:keywordScore*.45+quality*.55)-Math.min(20,stuffing.length*5))));
+  const phrases=rolePhrases[role]||[];
+  const matchedPhrases=phrases.filter(p=>hasKeyword(evidence,p)), missingPhrases=phrases.filter(p=>!hasKeyword(evidence,p));
+  const skillGaps=jdSkills.filter(k=>!hasKeyword(evidence,k));
+  const suggestions=[];
+  if(keywordScore===null) suggestions.push('No reliable role or job-description keyword profile available. Overall score reflects content quality only.');
+  if(missingCritical.length) suggestions.push('Review these terms and add only if truthful: '+missingCritical.slice(0,3).join(', ')+'.');
+  if(skillGaps.length) suggestions.push('Review job-description skills: '+skillGaps.slice(0,5).join(', ')+'.');
+  if(metrics.length<3) suggestions.push('If available, include actual quantities or verified outcomes; do not invent numbers.');
+  if(missingSections.length) suggestions.push('Consider relevant missing sections: '+missingSections.join(', ')+'.');
+  if(formatWarnings.length) suggestions.push('Review text-readiness warnings. This check does not inspect page geometry.');
+  suggestions.push('Tailor each application to the job description using only supported information.');
+  return {score,keywordScore,sectionScore,formatScore,missingCritical,missingOptional,presentKeywords,missingSections,criticalKeywords:Object.keys(critKws),optionalKeywords:Object.keys(optKws),matchedPhrases,missingPhrases,detectedSections,formatWarnings,insights:parseResumeInsights(text),detectedSkills:detectSkills(evidence),strongVerbs,weakVerbs,metrics,stuffing,duplicateWords:detectDuplicateWords(evidence),skillGaps,recruiterSim:simulateRecruiter(text,keywordScore,formatScore,metrics,weakVerbs,strongVerbs),suggestions,confidenceLabel:keywordScore===null?'Content-quality estimate only; no keyword profile.':getConfidenceLabel(score),grade:getResumeGrade(score),atsPreview:text.substring(0,2500),topSkills:keywords.slice(0,5)};
 };
 
-// ─── BULLET REWRITER ──────────────────────────────────────────────────────────
-
+// Conservative edits only; never add achievements or increased responsibility.
 export const rewriteBullet = (line) => {
-  const patterns = [
-    { pattern: /^responsible for (.+)/i,     rewrite: (m) => `Managed and delivered ${m[1]}` },
-    { pattern: /^helped (with |to )?(.+)/i,  rewrite: (m) => `Contributed to ${m[2]} driving measurable team outcomes` },
-    { pattern: /^worked on (.+)/i,           rewrite: (m) => `Developed and implemented ${m[1]}` },
-    { pattern: /^assisted (with |in )?(.+)/i,rewrite: (m) => `Supported ${m[2]} resulting in improved team efficiency` },
-    { pattern: /^did (.+)/i,                 rewrite: (m) => `Executed ${m[1]} with cross-functional collaboration` },
-    { pattern: /^handled (.+)/i,             rewrite: (m) => `Oversaw ${m[1]}, ensuring quality and timely delivery` },
-    { pattern: /^was in charge of (.+)/i,    rewrite: (m) => `Led ${m[1]} and drove key outcomes` },
-    { pattern: /^managed (.+)/i,             rewrite: (m) => `Directed ${m[1]}, achieving operational excellence` },
-  ];
-  for (const { pattern, rewrite } of patterns) {
-    const match = line.match(pattern);
-    if (match) return rewrite(match);
-  }
+  const match=line.match(/^(\s*(?:[-•*·▪▸]\s*)?)(helped with|assisted with)\s+(.+)$/i);
+  if(match && /^helped with$/i.test(match[2])) return match[1]+'Assisted with '+match[3];
   return null;
 };

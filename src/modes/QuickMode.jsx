@@ -1,6 +1,6 @@
 import { useState } from "react";
 import jobCategories from "../data/jobCategories";
-import { generateTemplate } from "../engine/generateTemplate";
+import { mergeTemplate } from "../engine/generateTemplate";
 import FillableSection from "../components/FillableSection";
 import ATSPanel from "../components/ATSPanel";
 import ResumePreview from "../components/ResumePreview";
@@ -9,19 +9,19 @@ import ResumeUtilityBar from "../components/ResumeUtilityBar";
 import { SCORE_COLOR } from "../engine/analyzeResume";
 
 
-export default function QuickMode({ data, setData, analysis, role, category, onRoleChange, onCategoryChange, onSwitchMode, portrait, onExportPDF, onExportDOCX, exportLoading, lastSavedAt, exportWarnings, onStartOver, onCopyText, onDownloadTXT, onPrint }) {
+export default function QuickMode({ data, setData, analysis, role, category, onRoleChange, onCategoryChange, onSwitchMode, portrait, onExportPDF, onExportDOCX, exportLoading, lastSavedAt, exportWarnings, onStartOver, onCopyText, onDownloadTXT, onPrint, onExportDraft, onImportDraft, saveError }) {
   const [generated, setGenerated] = useState(false);
   const [view, setView] = useState("form");
 
   const handleGenerate = () => {
-    const template = generateTemplate(data, role, category);
-    setData((prev) => ({ ...prev, ...template }));
+    setData((prev) => mergeTemplate(prev, role, category));
     setGenerated(true);
   };
 
   const updateField = (id, value) => setData((prev) => ({ ...prev, [id]: value }));
 
   const injectKeyword = (kw) => {
+    if (!window.confirm(`Do you actually have experience with ${kw}? Only add skills you can honestly substantiate.`)) return;
     const skills = data.skills || "";
     if (skills) {
       const lines = skills.split("\n");
@@ -72,13 +72,14 @@ export default function QuickMode({ data, setData, analysis, role, category, onR
             onStartOver={onStartOver}
             onCopyText={onCopyText}
             onDownloadTXT={onDownloadTXT}
+            onExportDraft={onExportDraft} onImportDraft={onImportDraft} saveError={saveError}
             onPrint={onPrint}
           />
           {!generated ? (
             <div className="rb-quick-steps">
               <div className="rb-card">
                 <div className="rb-card-title">⚡ Quick Generate</div>
-                <p className="rb-hint" style={{ marginBottom: 16 }}>Fill in 2 quick fields and we'll build your resume.</p>
+                <p className="rb-hint" style={{ marginBottom: 16 }}>Choose a target and enter your details to start a guided draft. Existing content is preserved.</p>
 
                 <div className="rb-quick-step">
                   <div className="rb-quick-step-num">1</div>

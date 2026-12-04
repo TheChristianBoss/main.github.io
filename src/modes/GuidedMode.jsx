@@ -52,12 +52,13 @@ const STEPS = [
   { id: "review", label: "Review" },
 ];
 
-export default function GuidedMode({ data, setData, analysis, role, category, onRoleChange, onCategoryChange, onSwitchMode, portrait, onExportPDF, onExportDOCX, exportLoading, lastSavedAt, exportWarnings, onStartOver, onCopyText, onDownloadTXT, onPrint }) {
+export default function GuidedMode({ data, setData, analysis, role, category, onRoleChange, onCategoryChange, onSwitchMode, portrait, onExportPDF, onExportDOCX, exportLoading, lastSavedAt, exportWarnings, onStartOver, onCopyText, onDownloadTXT, onPrint, onExportDraft, onImportDraft, saveError }) {
   const [step, setStep] = useState(0);
 
   const updateField = (id, value) => setData((prev) => ({ ...prev, [id]: value }));
 
   const injectKeyword = (kw) => {
+    if (!window.confirm(`Do you actually have experience with ${kw}? Only add skills you can honestly substantiate.`)) return;
     const skills = data.skills || "";
     if (skills) {
       const lines = skills.split("\n");
@@ -225,6 +226,7 @@ export default function GuidedMode({ data, setData, analysis, role, category, on
             onStartOver={onStartOver}
             onCopyText={onCopyText}
             onDownloadTXT={onDownloadTXT}
+            onExportDraft={onExportDraft} onImportDraft={onImportDraft} saveError={saveError}
             onPrint={onPrint}
           />
           {/* Progress Bar */}

@@ -1,11 +1,11 @@
-export default function ModePicker({ onSelect, hasDraft, draftSavedAt, onStartOver }) {
+export default function ModePicker({ onSelect, hasDraft, draftSavedAt, onStartOver, onExportDraft, onImportDraft }) {
   const modes = [
     {
       id: "quick",
       icon: "⚡",
       title: "Quick Generate",
       desc: "Pick a role and we'll generate a starter resume in seconds.",
-      details: ["Fast draft in 2 steps", "Pre-filled with role-specific content", "Edit inline after generation"],
+      details: ["Fast draft in 2 steps", "Candidate-specific prompts, no invented claims", "Edit inline after generation"],
       bestFor: "fast drafts & busy job seekers",
       cta: "Quick Start →",
     },
@@ -34,6 +34,8 @@ export default function ModePicker({ onSelect, hasDraft, draftSavedAt, onStartOv
       <div className="rb-mode-picker-header">
         <h2 className="rb-mode-picker-title">How would you like to build your resume?</h2>
         <p className="rb-mode-picker-sub">Choose the approach that fits your situation. Your draft autosaves locally in this browser.</p>
+        <label>Import a saved resume draft <input type="file" accept=".json,application/json" onChange={e=>{const f=e.target.files?.[0]; if(f) onImportDraft?.(f); e.target.value="";}} /></label>
+        {hasDraft && <button type="button" onClick={onExportDraft}>Export draft JSON</button>}
         {hasDraft && (
           <div className="rb-draft-banner">
             <span>Saved draft restored{draftSavedAt ? ` from ${new Date(draftSavedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : ''}.</span>

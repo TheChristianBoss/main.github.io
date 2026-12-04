@@ -1,3 +1,4 @@
+import { isEntryHeading } from "../utils/resumeText.js";
 export default function ResumePreview({ data, portrait }) {
   const sections = [
     { key: "summary", title: "Professional Summary" },
@@ -11,7 +12,7 @@ export default function ResumePreview({ data, portrait }) {
 
   const contactParts = [data.email, data.phone, data.location, data.linkedin, data.website].filter(Boolean);
 
-  const renderContent = (content) =>
+  const renderContent = (content, key) =>
     content.split("\n").map((line, i) => {
       const trimmed = line.trim();
       if (!trimmed) return <div key={i} style={{ height: 4 }} />;
@@ -23,7 +24,7 @@ export default function ResumePreview({ data, portrait }) {
           </div>
         );
       }
-      if (trimmed.includes("|")) {
+      if (isEntryHeading(key, trimmed)) {
         const parts = trimmed.split("|").map((p) => p.trim());
         return (
           <div key={i} className="rbp-job-meta">
@@ -53,7 +54,7 @@ export default function ResumePreview({ data, portrait }) {
         <div key={sec.key} className="rbp-section">
           <div className="rbp-section-title">{sec.title.toUpperCase()}</div>
           <hr className="rbp-section-rule" />
-          <div className="rbp-section-body">{renderContent(data[sec.key])}</div>
+          <div className="rbp-section-body">{renderContent(data[sec.key], sec.key)}</div>
         </div>
       ))}
     </div>

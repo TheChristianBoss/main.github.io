@@ -68,20 +68,20 @@ export default function ComparisonPanel({ analysis, analysisBData, comparisonMod
           <div style={{ marginTop: 8 }}>
             {[
               { label: "Keywords",   value: keywordScore },
-              { label: "Formatting", value: formatScore  },
+              { label: "Text readiness", value: formatScore  },
               { label: "Sections",   value: sectionScore },
             ].map(({ label, value }) => (
               <div key={label} className="ats-subscore" style={{ marginBottom: 6 }}>
                 <div className="ats-subscore-label" style={{ minWidth: 80, fontSize: 12 }}>{label}</div>
                 <div className="ats-subscore-bar">
-                  <div className="ats-subscore-fill" style={{ width: `${value}%`, background: getScoreColor(value) }} />
+                  <div className="ats-subscore-fill" style={{ width: `${value ?? 0}%`, background: getScoreColor(value) }} />
                 </div>
-                <div className="ats-subscore-val" style={{ color: getScoreColor(value) }}>{value}%</div>
+                <div className="ats-subscore-val" style={{ color: getScoreColor(value) }}>{value == null ? "N/A" : `${value}%`}</div>
               </div>
             ))}
           </div>
           <div className="ats-compare-pref">
-            Recruiter Preference: {score > bScore ? "✅ Preferred" : score === bScore ? "🤝 Tied" : "❌ Not Preferred"}
+            Heuristic score comparison: {score > bScore ? "Higher score" : score === bScore ? "🤝 Tied" : "Lower score"}
           </div>
         </div>
 
@@ -116,15 +116,15 @@ export default function ComparisonPanel({ analysis, analysisBData, comparisonMod
               <div style={{ marginTop: 8 }}>
                 {[
                   { label: "Keywords",   value: analysisBData.keywordScore },
-                  { label: "Formatting", value: analysisBData.formatScore  },
+                  { label: "Text readiness", value: analysisBData.formatScore  },
                   { label: "Sections",   value: analysisBData.sectionScore },
                 ].map(({ label, value }) => (
                   <div key={label} className="ats-subscore" style={{ marginBottom: 6 }}>
                     <div className="ats-subscore-label" style={{ minWidth: 80, fontSize: 12 }}>{label}</div>
                     <div className="ats-subscore-bar">
-                      <div className="ats-subscore-fill" style={{ width: `${value}%`, background: getScoreColor(value) }} />
+                      <div className="ats-subscore-fill" style={{ width: `${value ?? 0}%`, background: getScoreColor(value) }} />
                     </div>
-                    <div className="ats-subscore-val" style={{ color: getScoreColor(value) }}>{value}%</div>
+                    <div className="ats-subscore-val" style={{ color: getScoreColor(value) }}>{value == null ? "N/A" : `${value}%`}</div>
                   </div>
                 ))}
               </div>
@@ -134,7 +134,7 @@ export default function ComparisonPanel({ analysis, analysisBData, comparisonMod
                 </div>
               )}
               <div className="ats-compare-pref">
-                Recruiter Preference: {bScore > score ? "✅ Preferred" : bScore === score ? "🤝 Tied" : "❌ Not Preferred"}
+                Heuristic score comparison: {bScore > score ? "Higher score" : bScore === score ? "🤝 Tied" : "Lower score"}
               </div>
             </>
           ) : (
@@ -153,9 +153,9 @@ export default function ComparisonPanel({ analysis, analysisBData, comparisonMod
           <div key={label} className="ats-subscore" style={{ marginBottom: 10 }}>
             <div className="ats-subscore-label" style={{ width: 100 }}>{label}</div>
             <div className="ats-subscore-bar">
-              <div className="ats-subscore-fill" style={{ width: `${value}%`, background: getScoreColor(value) }} />
+              <div className="ats-subscore-fill" style={{ width: `${value ?? 0}%`, background: getScoreColor(value) }} />
             </div>
-            <div className="ats-subscore-val" style={{ color: getScoreColor(value) }}>{value}%</div>
+            <div className="ats-subscore-val" style={{ color: getScoreColor(value) }}>{value == null ? "N/A" : `${value}%`}</div>
           </div>
         ))}
       </div>

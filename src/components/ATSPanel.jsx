@@ -90,7 +90,7 @@ export default function ATSPanel({ analysis, role, skipped, onSkip, onInjectKeyw
                 <div className="rb-sub-scores">
                   <MiniBar label="Keywords" value={analysis.keywordScore} />
                   <MiniBar label="Sections" value={analysis.sectionScore} />
-                  <MiniBar label="Format" value={analysis.formatScore} />
+                  <MiniBar label="Text readiness" value={analysis.formatScore} />
                   {analysis.metricsFound.length > 0 && (
                     <MiniBar label="Metrics" value={Math.min(100, analysis.metricsFound.length * 20)} />
                   )}
@@ -128,8 +128,8 @@ export default function ATSPanel({ analysis, role, skipped, onSkip, onInjectKeyw
             {/* ── KEYWORDS ── */}
             {panelTab === "keywords" && (
               <div className="rb-tab-content">
-                {!role ? (
-                  <p className="rb-hint">Select a target role to see keyword suggestions.</p>
+                {analysis.keywordScore == null ? (
+                  <p className="rb-hint">Select a supported occupation to see role-specific keyword suggestions.</p>
                 ) : (
                   <>
                     {analysis.missingCritical.length > 0 && (
@@ -177,7 +177,7 @@ export default function ATSPanel({ analysis, role, skipped, onSkip, onInjectKeyw
                     {analysis.missingCritical.length === 0 && analysis.missingOptional.length === 0 && (
                       <div className="rb-success-msg">✅ All keywords covered for {role}!</div>
                     )}
-                    <p className="rb-hint" style={{ marginTop: 12 }}>Click a missing keyword to add it to Skills.</p>
+                    <p className="rb-hint" style={{ marginTop: 12 }}>Add a missing keyword only if it accurately reflects your experience.</p>
                   </>
                 )}
               </div>
@@ -186,7 +186,7 @@ export default function ATSPanel({ analysis, role, skipped, onSkip, onInjectKeyw
             {/* ── SECTIONS ── */}
             {panelTab === "sections" && (
               <div className="rb-tab-content">
-                <div className="rb-list-title" style={{ marginBottom: 12 }}>Required</div>
+                <div className="rb-list-title" style={{ marginBottom: 12 }}>Recommended (experience, projects or volunteering; education or certifications)</div>
                 {REQUIRED_SECTIONS.map((s) => {
                   const found = analysis.foundSections.includes(s);
                   const isSkipped = skipped?.[s];
