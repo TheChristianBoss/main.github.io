@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Career Suite | Christian Goblin Tools</title>
+  <meta name="description" content="Build a resume, compare it to a job posting, and prepare a tailored cover letter in one free, browser-local workspace.">
+  <link rel="canonical" href="https://christiangoblin.com/tools/career/">
+  <meta property="og:site_name" content="Christian Goblin">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Career Suite | Christian Goblin Tools">
+  <meta property="og:description" content="Prepare your resume, ATS comparison, and cover letter in one free workspace.">
+  <meta property="og:url" content="https://christiangoblin.com/tools/career/">
+  <meta property="og:image" content="https://christiangoblin.com/assets/images/goblogo.png">
+  <link rel="icon" href="/assets/images/favicon.png" type="image/png">
+  <link rel="stylesheet" href="/assets/css/main.css">
+  <link rel="stylesheet" href="./career.css">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to Career Suite</a>
+<div id="navbar"></div>
+<main id="main-content" class="career container">
+  <header class="career-header">
+    <a class="career-back" href="/tools/">← All tools</a>
+    <h1 class="display">Career Suite</h1>
+    <p>Build your resume, check it against a job posting, and prepare a cover letter. Reuse your details instead of entering them three times.</p>
+  </header>
+  <div class="career-workspace">
+    <section class="career-panel target-panel" aria-labelledby="target-heading">
+      <h2 id="target-heading" class="display">Your job target</h2>
+      <p class="career-help">Save one job posting and send it to either application.</p>
+      <form id="target-form">
+        <div class="career-fields">
+          <label for="job-title">Job title<input id="job-title" name="title" maxlength="250" placeholder="e.g. IT Support Specialist"></label>
+          <label for="job-company">Company<input id="job-company" name="company" maxlength="250" placeholder="Employer name"></label>
+        </div>
+        <label for="job-description">Job description<textarea id="job-description" name="description" maxlength="100000" rows="8" placeholder="Paste the job posting here"></textarea></label>
+        <div class="career-form-actions">
+          <button type="submit" class="btn btn-primary">Save job target</button>
+          <button type="button" class="btn btn-secondary" id="clear-target">Clear target</button>
+        </div>
+      </form>
+      <p class="career-import-label">Reuse an existing job target:</p>
+      <div class="career-form-actions">
+        <button type="button" class="career-text-button" id="import-ats">From ATS Checker</button>
+        <button type="button" class="career-text-button" id="import-cover">From Cover Letter</button>
+      </div>
+      <label class="career-check" for="transfer-resume"><input type="checkbox" id="transfer-resume"> Include my saved Resume Builder details in transfers</label>
+      <p id="career-status" role="status" aria-live="polite"></p>
+      <p class="career-privacy">Drafts and target details stay in this browser's local storage. Close other tabs of the destination tool before transferring to avoid old drafts overwriting new ones. <a href="/privacy.html">Privacy policy</a></p>
+    </section>
+    <section class="career-steps" aria-label="Career tools">
+      <article class="career-step">
+        <img src="/assets/images/pixel/resume.svg" alt="" width="160" height="90">
+        <div class="career-step-body">
+          <h2 class="display">Resume Builder</h2>
+          <p>Build a resume with a local draft, preview and PDF or DOCX export.</p>
+          <p class="career-draft" id="resume-status">Checking saved draft…</p>
+          <a href="/tools/resume/" class="btn btn-secondary">Open Resume Builder</a>
+        </div>
+      </article>
+      <article class="career-step">
+        <img src="/assets/images/pixel/ats.svg" alt="" width="160" height="90">
+        <div class="career-step-body">
+          <h2 class="display">ATS Checker</h2>
+          <p>Compare your resume with the posting and review improvement guidance.</p>
+          <p class="career-draft" id="ats-status">Checking saved draft…</p>
+          <div class="career-step-actions">
+            <button type="button" class="btn btn-primary" id="send-ats">Send target &amp; open</button>
+            <a href="/tools/ats/" class="career-text-button">Open without transfer</a>
+          </div>
+        </div>
+      </article>
+      <article class="career-step">
+        <img src="/assets/images/pixel/cover.svg" alt="" width="160" height="90">
+        <div class="career-step-body">
+          <h2 class="display">Cover Letter Builder</h2>
+          <p>Use your job target and real experience to draft a personalized letter.</p>
+          <p class="career-draft" id="cover-status">Checking saved draft…</p>
+          <div class="career-step-actions">
+            <button type="button" class="btn btn-primary" id="send-cover">Send target &amp; open</button>
+            <a href="/tools/cover/" class="career-text-button">Open without transfer</a>
+          </div>
+        </div>
+      </article>
+    </section>
+  </div>
+  <noscript><p class="career-panel">JavaScript is required for local draft transfers. The original tools are linked above.</p></noscript>
+</main>
+<div id="footer"></div>
+<script src="/assets/js/components.js"></script>
+<script type="module" src="./career.mjs"></script>
+</body>
+</html>

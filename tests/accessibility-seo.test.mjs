@@ -22,6 +22,7 @@ const canonicalPages = [
   ["projects/index.html", "https://christiangoblin.com/projects/"],
   ["terms.html", "https://christiangoblin.com/terms.html"],
   ["tools/index.html", "https://christiangoblin.com/tools/"],
+  ["tools/career/index.html", "https://christiangoblin.com/tools/career/"],
   ["ats-index.html", "https://christiangoblin.com/tools/ats/"],
   ["resume-index.html", "https://christiangoblin.com/tools/resume/"],
   ["tools/cover-src/index.html", "https://christiangoblin.com/tools/cover/"],
@@ -63,6 +64,7 @@ for (const relativePath of [
   "mental/index.html",
   "projects/index.html",
   "tools/index.html",
+  "tools/career/index.html",
 ]) {
   const html = await text(relativePath);
   assert.ok(html.includes('href="#main-content"'), `${relativePath} needs a skip link`);
@@ -70,6 +72,7 @@ for (const relativePath of [
 }
 
 const tools = await text("tools/index.html");
+assert.ok(tools.includes('href="/tools/career/"'), "Tools page must link Career Suite");
 assert.ok(tools.includes('href="/tools/asset-forge/"'), "Tools page must link Asset Forge");
 
 const cyber = await text("cyber/index.html");
@@ -107,3 +110,4 @@ assert.ok(robots.includes("Disallow: /jobs/"));
 assert.ok(robots.includes("Sitemap: https://christiangoblin.com/sitemap.xml"));
 
 console.log("Accessibility and SEO tests passed.");
+

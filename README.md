@@ -9,6 +9,7 @@ Live site: `https://christiangoblin.com/`
 | Area | Public path | Editable source |
 |---|---|---|
 | Main static website | `/` and section folders | Root HTML, `assets/`, and section folders |
+| Career Suite | `/tools/career/` | `tools/career/` (static workspace; uses existing draft formats) |
 | ATS Checker | `/tools/ats/` | `src/` plus `ats-index.html` |
 | Resume Builder | `/tools/resume/` | `src/` plus `resume-index.html` |
 | Cover Letter Builder | `/tools/cover/` | `tools/cover-src/` |
@@ -177,3 +178,8 @@ The Goblin Editor's editable source is not present in this repository. Its deplo
 ## Licensing
 
 No repository-wide software license is currently included. Do not assume that repository code or third-party assets may be redistributed outside the permissions granted by their respective owners and licenses.
+
+
+## Public tool expansion
+
+See [the tool integration roadmap](tools/ROADMAP.md) for how existing tools and upstream candidates will be progressively integrated into the main website.

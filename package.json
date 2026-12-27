@@ -25,7 +25,7 @@
     "test:build-system": "node tests/build-system.test.mjs && node tests/build-coordinator-smoke.test.mjs",
     "test:converter-image-pdf": "node tools/converter-src/tests/image-pdf-smoke.mjs",
     "test:resume-pdf": "node tests/resume-pdf-layout.test.mjs && node tests/resume-pdf-smoke.mjs",
-    "test:smoke": "node tests/application-smoke.test.mjs",
+    "test:smoke": "node tests/application-smoke.test.mjs && node tests/career-suite.test.mjs && node tests/career-suite-ui.test.mjs",
     "test:final-audit": "node tests/final-audit.test.mjs",
     "test:quality": "npm run lint && npm run test:smoke",
     "test:all": "npm run test:quality && npm run test:converter-image-pdf && npm run test:resume-pdf && node tools/converter-src/tests/service-worker.test.mjs && node tests/build-system.test.mjs && node tests/build-coordinator-smoke.test.mjs && node tests/cleanup-known-duplicates.test.mjs && node tests/policy-pages.test.mjs && node tests/accessibility-seo.test.mjs && npm run test:final-audit",

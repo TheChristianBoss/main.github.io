@@ -71,7 +71,8 @@ function markActiveLink() {
     document.querySelectorAll('.cg-nav__links a').forEach(a => {
         const href = a.getAttribute('href');
         // match exact tool paths so /tools/ doesn't highlight on every tool page
-        if (path === href || path === href + 'index.html') {
+        if (path === href || path === href + 'index.html' ||
+            (href === '/tools/career/' && /^\/tools\/(resume|ats|cover)(\/|$)/.test(path))) {
             a.classList.add('active');
         }
     });
@@ -84,3 +85,4 @@ async function initToolsNav() {
 }
  
 document.addEventListener('DOMContentLoaded', initToolsNav);
+
