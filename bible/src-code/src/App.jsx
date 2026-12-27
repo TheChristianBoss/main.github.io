@@ -48,7 +48,19 @@ const DEFAULT_SETTINGS = {
 
 const HISTORY_LIMIT = 30
 
+// Query links override persisted location only on a valid incoming reference.
+function getLinkedPassage(search) {
+  const params = new URLSearchParams(search)
+  const ref = parseReference((params.get('ref') || '').replace(/[–—]/g, '-'))
+  if (!ref || ref.chapter < 1 || (ref.verseStart !== null && (ref.verseStart < 1 || ref.verseEnd < ref.verseStart))) return null
+  const requested = params.get('translation') || 'asv'
+  const translationId = openTranslations.find(t => t.id === requested)?.id ?? openTranslations.find(t => t.id === 'asv')?.id ?? defaultTranslation?.id
+  const range = ref.verseStart ? (ref.verseEnd !== ref.verseStart ? `${ref.verseStart}-${ref.verseEnd}` : String(ref.verseStart)) : ''
+  return { ...ref, translationId, range, reference: formatReference(ref) }
+}
+
 export default function App() {
+  const linkedPassage = useMemo(() => getLinkedPassage(window.location.search), [])
   // ---- persisted reader state -------------------------------------------
   const [lastPosition, setLastPosition] = usePersistentState('last-position', null)
   const [history, setHistory] = usePersistentState('history', [])
@@ -63,12 +75,12 @@ export default function App() {
   // ---- view / navigation state -------------------------------------------
   const [view, setView] = useState('read') // 'read' | 'catalog' | 'strongs' | 'bookmarks' | 'concordance'
   const [activeId, setActiveId] = useState(
-    lastPosition?.translationId ?? defaultTranslation?.id ?? null
+    linkedPassage?.translationId ?? lastPosition?.translationId ?? defaultTranslation?.id ?? null
   )
-  const [book, setBook] = useState(lastPosition?.book ?? 'Genesis')
-  const [chapter, setChapter] = useState(lastPosition?.chapter ?? 1)
-  const [verseRangeInput, setVerseRangeInput] = useState('')
-  const [refInput, setRefInput] = useState('')
+  const [book, setBook] = useState(linkedPassage?.book ?? lastPosition?.book ?? 'Genesis')
+  const [chapter, setChapter] = useState(linkedPassage?.chapter ?? lastPosition?.chapter ?? 1)
+  const [verseRangeInput, setVerseRangeInput] = useState(linkedPassage?.range ?? '')
+  const [refInput, setRefInput] = useState(linkedPassage?.reference ?? '')
   const [refError, setRefError] = useState(null)
   const [searchInput, setSearchInput] = useState('')
   const [searchResults, setSearchResults] = useState(null)
@@ -87,7 +99,7 @@ export default function App() {
     const d = new Date()
     return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
   }, [])
-  const [showDailyVerse, setShowDailyVerse] = useState(dailyVerseDismissedDate !== todayStr)
+  const [showDailyVerse, setShowDailyVerse] = useState(!linkedPassage && dailyVerseDismissedDate !== todayStr)
   const [dailyVerseShare, setDailyVerseShare] = useState(null)
 
   const activeTranslation = useMemo(
@@ -614,6 +626,7 @@ export default function App() {
     </div>
   )
 }
+
 
 
 
