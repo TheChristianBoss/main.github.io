@@ -26,7 +26,7 @@ assert.ok(analysis.score >= 0 && analysis.score <= 100, "ATS score should remain
 
 const template = generateTemplate({ name: "Jordan Smith" }, "Software Engineer", "Technology & IT");
 assert.match(template.summary, /Software Engineer/i);
-assert.match(template.experience, /Company Name/);
+assert.match(template.experience, /\[CG: Employer\]/);
 assert.ok(template.skills.length > 20);
 
 assert.equal(
