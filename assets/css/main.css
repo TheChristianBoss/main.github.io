@@ -769,3 +769,15 @@ h2 .open-beta-badge {
         padding: var(--space-md);
     }
 }
+
+/* Pixel illustrated public-page redesign. Application styles remain unchanged. */
+.hero--pixel { justify-content:flex-start; text-align:left; min-height: min(900px, 100svh); }
+.hero--pixel .hero__bg { background-image:url('/assets/images/pixel/hero.svg'); background-position:center right; filter:none; transform:none; transition:none; }
+.hero--pixel .hero__vellum { background:linear-gradient(90deg,rgba(8,13,14,.82),rgba(8,13,14,.42) 40%,transparent 70%),linear-gradient(0deg,#080808 0%,transparent 22%); }
+.hero--pixel .hero__content { max-width:760px; width:100%; margin-left:clamp(0px,5vw,100px); padding:clamp(24px,5vw,80px); }
+.hero--pixel .hero__title { font-size:clamp(2.6rem,5.5vw,5.5rem); line-height:1.12; }
+.hero--pixel .hero__sub { margin:0 0 var(--space-lg); color:#e4ddce; font-style:normal; }
+.hero--pixel .hero__actions { justify-content:flex-start; }
+.mission--text { display:block; max-width:780px; margin-inline:auto; text-align:center; }
+.card__img[src*="/pixel/"] { aspect-ratio:16/9; filter:none; object-fit:cover; }
+@media(max-width:700px){.hero--pixel{min-height:760px;align-items:flex-start;padding-top:100px;}.hero--pixel .hero__bg{background-size:auto 70%;background-position:72% bottom;background-color:#10191d;}.hero--pixel .hero__vellum{background:linear-gradient(180deg,#10191d 0%,rgba(16,25,29,.93) 32%,transparent 68%,#080808 100%);}.hero--pixel .hero__content{margin:0;padding:24px;}}
