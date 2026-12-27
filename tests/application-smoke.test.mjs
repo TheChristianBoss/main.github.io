@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 import { generateTemplate } from "../src/engine/generateTemplate.js";
-import { stripBrackets } from "../src/utils/resumeText.js";
+import { stripBrackets, withoutPrompts } from "../src/utils/resumeText.js";
 import { normalizeKeyword, rewriteBullet, scoreResume } from "../src/utils/resumeUtils.js";
 
 const resume = [
@@ -26,13 +26,14 @@ assert.ok(analysis.score >= 0 && analysis.score <= 100, "ATS score should remain
 
 const template = generateTemplate({ name: "Jordan Smith" }, "Software Engineer", "Technology & IT");
 assert.match(template.summary, /Software Engineer/i);
-assert.match(template.experience, /Company Name/);
+assert.match(template.experience, /\[CG: Employer\]/);
 assert.ok(template.skills.length > 20);
 
 assert.equal(
   stripBrackets("Keep this line\nRemove [placeholder] line\n•\nFinal line"),
-  "Keep this line\nFinal line"
+  "Keep this line\nRemove [placeholder] line\n•\nFinal line"
 );
+assert.equal(withoutPrompts("Keep [user text] [CG: Employer]"), "Keep [user text]");
 assert.equal(normalizeKeyword("React.js"), "react");
 assert.match(normalizeKeyword("REST APIs"), /rest api/);
 assert.match(rewriteBullet("helped build a dashboard"), /build a dashboard/i);
