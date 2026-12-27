@@ -36,7 +36,8 @@ assert.equal(
 assert.equal(withoutPrompts("Keep [user text] [CG: Employer]"), "Keep [user text]");
 assert.equal(normalizeKeyword("React.js"), "react");
 assert.match(normalizeKeyword("REST APIs"), /rest api/);
-assert.match(rewriteBullet("helped build a dashboard"), /build a dashboard/i);
-assert.notEqual(rewriteBullet("helped build a dashboard"), "helped build a dashboard");
+assert.equal(rewriteBullet("helped build a dashboard"), null);
+assert.equal(rewriteBullet("helped with a dashboard"), "Assisted with a dashboard");
+assert.equal(rewriteBullet("Assisted with a dashboard"), null);
 
 console.log("Application smoke tests passed.");
