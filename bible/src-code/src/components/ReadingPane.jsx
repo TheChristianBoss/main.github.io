@@ -171,7 +171,7 @@ export default function ReadingPane({
   if (!translation) {
     return (
       <div className="empty-state">
-        Choose a translation from the list on the left to start reading.
+        Choose a translation in Reader options below to start reading.
       </div>
     )
   }
@@ -259,65 +259,8 @@ export default function ReadingPane({
               {"Next >"}
             </button>
           )}
-          <button
-            type="button"
-            className={`top-nav-toggle ${interlinearOpen ? 'active' : ''}`}
-            onClick={() => setInterlinearOpen((v) => !v)}
-          >
-            {interlinearOpen ? 'Hide interlinear' : 'Interlinear'}
-          </button>
-          {onSavePassageBookmark && stamped.length > 0 && (
-            <button
-              type="button"
-              className="top-nav-toggle"
-              onClick={() => onSavePassageBookmark({ translation, verses: stamped, scope: 'shown' })}
-            >
-              Bookmark shown verses
-            </button>
-          )}
-          {onSavePassageBookmark && fullChapterVerses.length > 0 && (
-            <button
-              type="button"
-              className="top-nav-toggle"
-              onClick={() => onSavePassageBookmark({ translation, verses: fullChapterVerses, scope: 'chapter' })}
-            >
-              Bookmark full chapter
-            </button>
-          )}
         </div>
       </div>
-
-      {interlinearOpen && (
-        <section
-          className={`interlinear-shell${compareTranslation ? ' interlinear-shell-compare' : ''}`}
-          aria-label="Original language interlinear"
-        >
-          {compareTranslation && (
-            <div className="interlinear-shell-header">
-              <div>
-                <div className="interlinear-shell-kicker">Interlinear study panel</div>
-                <div className="interlinear-shell-title">Original-language alignment for {refLabel.text}</div>
-              </div>
-              <div className="interlinear-shell-note">Shown separately so side-by-side comparison stays readable.</div>
-            </div>
-          )}
-          <InterlinearView
-            book={refLabel.book}
-            chapter={refLabel.chapter}
-            verses={stamped}
-            activeHasStrongs={hasStrongs}
-          />
-        </section>
-      )}
-
-      <span className={`license-pill ${pillClass[translation.status]}`}>
-        {pillLabel[translation.status]}
-      </span>
-      {compareTranslation && (
-        <span className={`license-pill ${pillClass[compareTranslation.status]}`} style={{ marginLeft: 6 }}>
-          {compareTranslation.name}: {pillLabel[compareTranslation.status]}
-        </span>
-      )}
 
       {compareTranslation ? (
         <div className="compare-grid">
@@ -369,6 +312,71 @@ export default function ReadingPane({
           onShareVerse={setShareVerse}
         />
       )}
+
+      <div className="reader-study-actions">
+          <button
+            type="button"
+            className={`top-nav-toggle ${interlinearOpen ? 'active' : ''}`}
+            onClick={() => setInterlinearOpen((v) => !v)}
+          >
+            {interlinearOpen ? 'Hide interlinear' : 'Interlinear'}
+          </button>
+          {onSavePassageBookmark && stamped.length > 0 && (
+            <button
+              type="button"
+              className="top-nav-toggle"
+              onClick={() => onSavePassageBookmark({ translation, verses: stamped, scope: 'shown' })}
+            >
+              Bookmark shown verses
+            </button>
+          )}
+          {onSavePassageBookmark && fullChapterVerses.length > 0 && (
+            <button
+              type="button"
+              className="top-nav-toggle"
+              onClick={() => onSavePassageBookmark({ translation, verses: fullChapterVerses, scope: 'chapter' })}
+            >
+              Bookmark full chapter
+            </button>
+          )}
+
+      </div>
+      {interlinearOpen && (
+        <section
+          className={`interlinear-shell${compareTranslation ? ' interlinear-shell-compare' : ''}`}
+          aria-label="Original language interlinear"
+        >
+          {compareTranslation && (
+            <div className="interlinear-shell-header">
+              <div>
+                <div className="interlinear-shell-kicker">Interlinear study panel</div>
+                <div className="interlinear-shell-title">Original-language alignment for {refLabel.text}</div>
+              </div>
+              <div className="interlinear-shell-note">Shown separately so side-by-side comparison stays readable.</div>
+            </div>
+          )}
+          <InterlinearView
+            book={refLabel.book}
+            chapter={refLabel.chapter}
+            verses={stamped}
+            activeHasStrongs={hasStrongs}
+          />
+        </section>
+      )}
+
+
+      <div className="reader-licenses">
+      <span className={`license-pill ${pillClass[translation.status]}`}>
+        {pillLabel[translation.status]}
+      </span>
+      {compareTranslation && (
+        <span className={`license-pill ${pillClass[compareTranslation.status]}`} style={{ marginLeft: 6 }}>
+          {compareTranslation.name}: {pillLabel[compareTranslation.status]}
+        </span>
+      )}
+
+
+      </div>
 
       {popup && (
         <StrongsPopup

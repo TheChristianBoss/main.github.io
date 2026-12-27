@@ -9,7 +9,6 @@ import { verseKey } from './utils/verseKey.js'
 import { pickDailyVerse } from './utils/dailyVerse.js'
 import { DEFAULT_RED } from './components/ReaderSettingsControl.jsx'
 
-import TranslationSwitcher from './components/TranslationSwitcher.jsx'
 import BookChapterPicker from './components/BookChapterPicker.jsx'
 import ReadingPane from './components/ReadingPane.jsx'
 import SearchResults from './components/SearchResults.jsx'
@@ -47,6 +46,10 @@ const DEFAULT_SETTINGS = {
 }
 
 const HISTORY_LIMIT = 30
+
+function returnToPassage() {
+  document.getElementById('bible-passage')?.scrollIntoView({ block: 'start' })
+}
 
 // Query links override persisted location only on a valid incoming reference.
 function getLinkedPassage(search) {
@@ -408,30 +411,33 @@ export default function App() {
   return (
     <div className="app-shell">
       <SharedNav />
-      <aside className="sidebar">
-        <div className="brand">
-          <span className="brand-mark">Open Bible Library</span>
-        </div>
-
-        <nav className="top-nav" style={{ marginBottom: 20 }}>
-          <button className={view === 'read' ? 'active' : ''} onClick={() => setView('read')}>
+      <header className="reader-top">
+        <div className="reader-topline">
+          <h1 className="brand-mark">Open Bible Library</h1>
+          <details className="reader-menu">
+            <summary>Bible menu</summary>
+        <nav className="top-nav" aria-label="Bible tools">
+          <button className={view === 'read' ? 'active' : ''} onClick={(e) => { setView('read'); e.currentTarget.closest('details')?.removeAttribute('open') }}>
             Read
           </button>
-          <button className={view === 'bookmarks' ? 'active' : ''} onClick={() => setView('bookmarks')}>
+          <button className={view === 'bookmarks' ? 'active' : ''} onClick={(e) => { setView('bookmarks'); e.currentTarget.closest('details')?.removeAttribute('open') }}>
             Bookmarks ({bookmarks.length})
           </button>
-          <button className={view === 'catalog' ? 'active' : ''} onClick={() => setView('catalog')}>
+          <button className={view === 'catalog' ? 'active' : ''} onClick={(e) => { setView('catalog'); e.currentTarget.closest('details')?.removeAttribute('open') }}>
             All translations ({translations.length})
           </button>
-          <button className={view === 'strongs' ? 'active' : ''} onClick={() => setView('strongs')}>
+          <button className={view === 'strongs' ? 'active' : ''} onClick={(e) => { setView('strongs'); e.currentTarget.closest('details')?.removeAttribute('open') }}>
             Strong's translations ({strongsTranslations.length})
           </button>
-          <button className={view === 'concordance' ? 'active' : ''} onClick={() => setView('concordance')}>
+          <button className={view === 'concordance' ? 'active' : ''} onClick={(e) => { setView('concordance'); e.currentTarget.closest('details')?.removeAttribute('open') }}>
             Concordance
           </button>
         </nav>
-
-        <div className="sidebar-section">
+          </details>
+        </div>
+        {view !== 'read' && <button className="top-nav-toggle reader-back" onClick={() => setView('read')}>← Back to reader</button>}
+        {view === 'read' && <div className="reader-top-controls">
+        <div className="reader-passage-controls">
           <label className="sidebar-label" htmlFor="ref-go">Go to a passage</label>
           <div className="ref-row">
             <input
@@ -448,7 +454,7 @@ export default function App() {
             <button className="go-btn" onClick={handleGoToReference}>Go</button>
           </div>
           {refError && <div className="ref-error">{refError}</div>}
-          <div className="hint">Or browse by book and chapter:</div>
+          <div className="passage-browse-row">
           <BookChapterPicker
             book={book}
             chapter={chapter}
@@ -461,20 +467,20 @@ export default function App() {
           />
           <input
             className="search-box"
-            style={{ marginTop: 8 }}
-            placeholder="Verse range, e.g. 1-9 (optional)"
+            aria-label="Verse or verse range (optional)"
+            placeholder="Verse(s)"
             value={verseRangeInput}
-            onChange={(e) => setVerseRangeInput(e.target.value)}
+            onChange={(e) => { setVerseRangeInput(e.target.value); setSearchResults(null) }}
           />
+          </div>
         </div>
-
-        <div className="sidebar-section">
-          <label className="sidebar-label" htmlFor="kw-search">Search this translation</label>
+        <div className="reader-search-controls">
+          <label className="reader-sr-only" htmlFor="kw-search">Search this translation</label>
           <div className="ref-row search-row">
             <input
               id="kw-search"
               className="ref-input"
-              placeholder="Search a word or phrase..."
+              placeholder="Search words or phrases"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
@@ -483,69 +489,10 @@ export default function App() {
             <button className="go-btn" onClick={handleRelatedSearch}>Related</button>
           </div>
         </div>
+        </div>}
+      </header>
 
-        <div className="sidebar-section">
-          <span className="sidebar-label">Translation</span>
-          <TranslationSwitcher
-            translations={sortedTranslations}
-            activeId={activeId}
-            onSelect={(id) => {
-              setActiveId(id)
-              setSearchResults(null)
-            }}
-          />
-        </div>
-
-        <div className="sidebar-section">
-          <label className="sidebar-label" htmlFor="compare-select">
-            Compare with (optional)
-          </label>
-          <select
-            id="compare-select"
-            className="picker"
-            style={{ width: '100%' }}
-            value={compareId}
-            onChange={(e) => setCompareId(e.target.value)}
-          >
-            <option value="">- None -</option>
-            {sortedTranslations
-              .filter((t) => t.id !== activeId)
-              .map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name} ({t.language})
-                </option>
-              ))}
-          </select>
-        </div>
-
-        <ReaderSettingsControl settings={settings} onChange={setSettings} />
-
-        {history.length > 0 && (
-          <div className="sidebar-section">
-            <span className="sidebar-label">Recently read</span>
-            <div className="history-list">
-              {history.slice(0, 6).map((h) => (
-                <button
-                  key={`${h.translationId}-${h.book}-${h.chapter}-${h.visitedAt}`}
-                  className="history-item"
-                  onClick={() => {
-                    setActiveId(h.translationId)
-                    setBook(h.book)
-                    setChapter(h.chapter)
-                    setVerseRangeInput('')
-                    setSearchResults(null)
-                    setView('read')
-                  }}
-                >
-                  {h.book} {h.chapter}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-      </aside>
-
-      <main className={`main-pane${compareTranslation ? ' main-pane-wide' : ''}`}>
+      <main id="bible-passage" className={`main-pane${compareTranslation ? ' main-pane-wide' : ''}`}>
         {view === 'catalog' ? (
           <CatalogPage translations={sortedTranslations} onRead={handleSelectFromCatalog} />
         ) : view === 'strongs' ? (
@@ -583,16 +530,6 @@ export default function App() {
           />
         ) : (
           <>
-            {showDailyVerse && dailyVerse && (
-              <DailyVerse
-                verse={dailyVerse}
-                translationName={activeTranslation?.name}
-                hasStrongs={!!activeTranslation?.hasStrongs}
-                onDismiss={handleDismissDailyVerse}
-                onOpen={handleOpenDailyVerse}
-                onShare={setDailyVerseShare}
-              />
-            )}
             <ReadingPane
               translation={activeTranslation}
                 textData={textData}
@@ -615,6 +552,87 @@ export default function App() {
           </>
         )}
       </main>
+
+      {view === 'read' && (
+        <section className="reader-options" aria-label="Reader options">
+          <div className="reader-options-head">
+            <h2>Reader options</h2>
+            <button type="button" className="reader-back-link" onClick={returnToPassage}>↑ Back to passage</button>
+          </div>
+          <div className="reader-options-grid">
+        <div className="reader-option">
+          <label className="sidebar-label" htmlFor="reader-translation">Translation</label>
+          <select id="reader-translation" className="picker" value={activeId || ''} onChange={(e) => {
+            const id = e.target.value
+            setActiveId(id)
+            if (compareId === id) setCompareId('')
+            setSearchResults(null)
+            returnToPassage()
+          }}>
+            {!activeId && <option value="" disabled>Choose a translation</option>}
+            {sortedTranslations.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.language}){t.status !== STATUS.OPEN ? ' — text unavailable' : ''}</option>)}
+          </select>
+        </div>
+        <div className="reader-option">
+          <label className="sidebar-label" htmlFor="compare-select">
+            Compare with (optional)
+          </label>
+          <select
+            id="compare-select"
+            className="picker"
+            style={{ width: '100%' }}
+            value={compareId}
+            onChange={(e) => { setCompareId(e.target.value); setSearchResults(null); returnToPassage() }}
+          >
+            <option value="">- None -</option>
+            {sortedTranslations
+              .filter((t) => t.id !== activeId)
+              .map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name} ({t.language})
+                </option>
+              ))}
+          </select>
+        </div>
+            <ReaderSettingsControl settings={settings} onChange={setSettings} />
+        {history.length > 0 && (
+          <div className="reader-option reader-history">
+            <span className="sidebar-label">Recently read</span>
+            <div className="history-list">
+              {history.slice(0, 6).map((h) => (
+                <button
+                  key={`${h.translationId}-${h.book}-${h.chapter}-${h.visitedAt}`}
+                  className="history-item"
+                  onClick={() => {
+                    setActiveId(h.translationId)
+                    setBook(h.book)
+                    setChapter(h.chapter)
+                    setVerseRangeInput('')
+                    setSearchResults(null)
+                    setView('read')
+                    returnToPassage()
+                  }}
+                >
+                  {h.book} {h.chapter}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+          </div>
+          {showDailyVerse && dailyVerse && (
+            <DailyVerse
+              verse={dailyVerse}
+              translationName={activeTranslation?.name}
+              hasStrongs={!!activeTranslation?.hasStrongs}
+              onDismiss={handleDismissDailyVerse}
+              onOpen={handleOpenDailyVerse}
+              onShare={setDailyVerseShare}
+            />
+          )}
+
+        </section>
+      )}
 
       {dailyVerseShare && (
         <ShareVerseModal
