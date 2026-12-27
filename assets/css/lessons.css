@@ -53,3 +53,27 @@
   .lesson-hero {background-image:linear-gradient(90deg,rgba(8,8,8,.92),rgba(8,8,8,.68)),url('/assets/images/pixel/learn.svg');}
 }
 @media(max-width:440px) {.article-sidebar ol{columns:1}.lesson-hero{padding-top:105px}.scripture{padding:.85rem .95rem}}
+
+/* Accessible reading and linked Scriptures */
+
+.blog-layout .blog-article {min-width:0;width:100%;max-width:760px;font-size:clamp(1.04rem,2.4vw,1.22rem);line-height:1.74;}
+.blog-article .article-section p.article-narration {display:block;margin:0 0 1.25em!important;line-height:1.72;overflow-wrap:break-word;}
+.blog-article .article-section p.article-narration:last-child {margin-bottom:0!important}
+.blog-article .article-art {display:block;margin:1.65rem 0 1.8rem!important;width:100%;max-width:100%;}
+.blog-article .article-art img {display:block;width:100%;height:auto!important;max-width:100%;object-fit:contain;}
+.blog-article .article-art figcaption {margin-top:.55rem;line-height:1.5;font-size:.88em;}
+.blog-article .scripture {margin:1.6rem 0 1.8rem!important;padding:clamp(.95rem,3vw,1.3rem);border-left:3px solid #bd984b;border-radius:6px;}
+.blog-article .scripture--reading {background:#19160f;border-color:#5e4d2f;border-left-color:#bd984b;}
+.blog-article .scripture--support {background:#13201d;border-color:#344a40;border-left-color:#bd984b;}
+.blog-article .scripture figcaption {margin:0 0 .9rem!important;display:flex;align-items:baseline;flex-wrap:wrap;gap:.35rem .7rem;}
+.blog-article .scripture figcaption strong {display:flex;align-items:baseline;flex-wrap:wrap;gap:.35rem;color:#e6c575;}
+.blog-article .scripture .verse-reference {color:#f0d489;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;display:inline;cursor:pointer;font-weight:650;}
+.blog-article .scripture .verse-reference:hover,.blog-article .scripture .verse-reference:focus-visible {color:#fff0b8;text-decoration-thickness:2px;}
+.blog-article .scripture .scripture-translation {font-size:.75rem;letter-spacing:0;text-transform:none;color:#c7bfae;}
+.blog-article .scripture blockquote {display:block;margin:0;padding:0;border:0;color:#e6c575;font-size:1em;line-height:1.68;}
+.blog-article .scripture blockquote .scripture-verse {display:block;margin:0 0 .7em!important;line-height:1.68;color:#e6c575;overflow-wrap:break-word;}
+.blog-article .scripture blockquote .scripture-verse:last-child {margin-bottom:0!important;}
+.blog-article .scripture .verse-number {font-family:var(--font-ui, sans-serif);font-size:.68em;font-weight:650;color:#d3b477;vertical-align:super;margin-right:.15em;}
+.blog-article .scripture .verse-text {color:#e6c575;}
+.blog-article .scripture .jesus-words {color:#ff8989;}
+@media(max-width:800px){.blog-layout .blog-article {max-width:100%;}}
