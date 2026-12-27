@@ -781,3 +781,10 @@ h2 .open-beta-badge {
 .mission--text { display:block; max-width:780px; margin-inline:auto; text-align:center; }
 .card__img[src*="/pixel/"] { aspect-ratio:16/9; filter:none; object-fit:cover; }
 @media(max-width:700px){.hero--pixel{min-height:760px;align-items:flex-start;padding-top:100px;}.hero--pixel .hero__bg{background-size:auto 70%;background-position:72% bottom;background-color:#10191d;}.hero--pixel .hero__vellum{background:linear-gradient(180deg,#10191d 0%,rgba(16,25,29,.93) 32%,transparent 68%,#080808 100%);}.hero--pixel .hero__content{margin:0;padding:24px;}}
+
+/* Illustrated directory headers, scoped to About and Projects. */
+.page-header--projects,.page-header--about { background:linear-gradient(90deg,rgba(8,13,14,.92),rgba(8,13,14,.55) 50%,transparent),url('/assets/images/pixel/projects.svg') center right/cover no-repeat; min-height:340px; display:flex; align-items:center; text-align:left; margin-bottom:var(--space-lg); }
+.page-header--about { background-image:linear-gradient(90deg,rgba(8,13,14,.92),rgba(8,13,14,.55) 50%,transparent),url('/assets/images/pixel/hero.svg'); }
+.page-header--projects .container,.page-header--about .container { width:100%; }
+.page-header--projects p,.page-header--about p { max-width:580px; color:#e4ddce; margin-left:0; }
+@media(max-width:700px){.page-header--projects,.page-header--about{min-height:300px;background-position:65% center;}}
